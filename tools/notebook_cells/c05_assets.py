@@ -3,6 +3,8 @@ def _guarded_assets():
     q = shlex.quote
     hfv = f"{LOCAL}/hfv"
     hf, rev = f"{hfv}/bin/hf", RVC_ASSETS_REVISION
+    # Keep download memory bounded: Xet chunk caching + 8 parallel workers can trigger container OOM (exit 137).
+    os.environ["HF_HUB_DISABLE_XET"] = "1"
 
     def hf_env():
         if not Path(hf).exists():
@@ -19,8 +21,8 @@ def _guarded_assets():
     def dl_pretrained():
         hf_env()
         # One --include per call: in hf 2.2.0 a second glob after --include becomes a positional filename and disables --include.
-        _sh_ok(f'{hf} download lj1995/VoiceConversionWebUI --revision {rev} --include "pretrained/*" --local-dir assets', RVC)
-        _sh_ok(f'{hf} download lj1995/VoiceConversionWebUI --revision {rev} --include "pretrained_v2/*" --local-dir assets', RVC)
+        _sh_ok(f'{hf} download lj1995/VoiceConversionWebUI --revision {rev} --include "pretrained/*" --max-workers 2 --local-dir assets', RVC)
+        _sh_ok(f'{hf} download lj1995/VoiceConversionWebUI --revision {rev} --include "pretrained_v2/*" --max-workers 2 --local-dir assets', RVC)
 
     def dl_mute():
         hf_env()
