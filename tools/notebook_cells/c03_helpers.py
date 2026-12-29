@@ -67,8 +67,16 @@ if PLATFORM == "colab":
 else:
     WORKING = f"{PATH_ROOTS['kaggle']}/working"
     ROOT = WORKING
-    RVC, SINGVST = f"{PATH_ROOTS['tmp']}/rvc", f"{PATH_ROOTS['tmp']}/sing-vst"
-    VENV, LOCAL = f"{PATH_ROOTS['tmp']}/py312", f"{PATH_ROOTS['tmp']}/local"
+    # Keep the multi-GB venv, build dir and RVC assets off /tmp: Kaggle kills containers for high /tmp system-disk usage (exit 137).
+    RVC = f"{WORKING}/rvc"
+    SINGVST = f"{PATH_ROOTS['tmp']}/sing-vst"
+    VENV, LOCAL = f"{WORKING}/py312", f"{WORKING}/local"
+    SCRATCH = f"{WORKING}/tmp-scratch"
+    Path(SCRATCH).mkdir(parents=True, exist_ok=True)
+    os.environ["TMPDIR"] = os.environ["TMP"] = os.environ["TEMP"] = SCRATCH
+    os.environ["UV_CACHE_DIR"] = f"{SCRATCH}/uv-cache"
+    os.environ["PIP_CACHE_DIR"] = f"{SCRATCH}/pip-cache"
+    os.environ["HF_HOME"] = f"{SCRATCH}/hf-home"
     RAW = f"{PATH_ROOTS['kaggle']}/input/singvst-{VOICE}"
 RUNDIR = f"{ROOT}/run{RUN}"
 EXP = f"{VOICE}-run{RUN}"
@@ -450,6 +458,7 @@ def archived(group, base, paths, download):
     lines = sums.read_text(encoding="utf-8").splitlines() if sums.exists() else []
     mine = [ln for ln in lines if ln.split(None, 1)[1:] and ln.split(None, 1)[1].startswith(group + "/")]
     Path(base).mkdir(parents=True, exist_ok=True)
+    sh("df -h /tmp " + shlex.quote(str(Path(base))), "/")   # disk telemetry survives a backend kill
     if gdir.exists() and mine:
         (arch / f".{group}.sums").write_text("\n".join(mine) + "\n", encoding="utf-8")
         rc, _ = sh(f"sha256sum -c --quiet .{group}.sums", arch)
@@ -472,6 +481,7 @@ def archived(group, base, paths, download):
     keep = [ln for ln in lines if not (ln.split(None, 1)[1:] and ln.split(None, 1)[1].startswith(group + "/"))]
     arch.mkdir(parents=True, exist_ok=True)
     sums.write_text("\n".join(keep + new) + "\n", encoding="utf-8")
+    sh("df -h /tmp " + shlex.quote(str(Path(base))), "/")
 
 
 # ---- small scripts run inside the venv through sh -------------------------------------------------------------------------
