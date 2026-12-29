@@ -1,93 +1,87 @@
-# GATE G-004 — your hosted-GPU training run (RUN 1)
+# GATE G-004 — your hosted-GPU training run (RUN 2, Kaggle)
 
-Raised 2026-10-31T17:01:50Z by S-017, re-issued by Amendment 01 AM-09 (the notebook changed; the earlier issue had no response and is archived as GATE-G-004.run1.1.md). Re-issued 2026-12-29T00:46:05Z after the owner's `failed:` response (archived as `GATE-G-004.run1.2.md`): notebook cell (5) `dl_pretrained` now runs two separate `hf download` calls, one per `--include` pattern; notebook and code are pinned to `d47157338e873ece35e31ce6eece4e037c34a395`, which contains both fixed notebooks. All RUN 1 parameter values are unchanged.
+Raised 2026-12-29T09:24:43Z by S-017 from the owner's response `switch-platform: kaggle` to the Colab RUN 1 gate (archived with that response as `GATE-G-004.run1.3.md`; Colab's RUN 1 is closed). This gate is for **Kaggle, RUN 2**. RUN 2 starts a fresh experiment folder on Kaggle and does not resume Colab's `run1` files.
 
-Nothing after this point can run without you: the training happens on a free GPU you control, on your
-recordings. Every value below is generated from the repository state (PK-05).
+Everything on Kaggle for this voice must stay **Private**: the dataset, the notebook, and every version's output. Never click *Publish* or change visibility to Public (R-021, A-011). Recordings, renders and voice packages never go into the repository (A-011, T-062).
 
-## What you will do
-Run one notebook on **Google Colab** (this first issue is pinned to Colab, because you asked for a Google GPU), let it train an RVC
-voice from your recordings, build the voice package, run the held-out evaluation, then send me one small file: `upload-run1.tar`.
-The notebook downloads the guide voicebank (TIGER DiffSinger v102, personal non-commercial use only, never committed or shared).
-Your recordings, the renders and the voice package stay on your Drive.
+## 1. Import the pinned notebook into Kaggle
+- Open your Kaggle notebook list → **New Notebook** (or an existing blank one) → **File → Import notebook → GitHub** (the GitHub import URL field).
+- Paste this commit-pinned notebook URL:
+  `https://github.com/qualitycoding/sing-vst/blob/3acf08798f3f7b20e0fa71561844e23ea16225d2/notebooks/train_voice_kaggle.ipynb`
+- The commit is **`3acf08798f3f7b20e0fa71561844e23ea16225d2`**. Cell (4a) clones `sing-vst` at this exact commit and stops if it differs. Importing from this URL gives you the fixed `dl_pretrained` cell (one `--include` per `hf download` call).
+- Keep the notebook's title whatever you like, and make sure its **visibility is Private** before saving.
 
-## 1. Open the notebook (pinned to one commit)
-- Colab: https://colab.research.google.com/github/qualitycoding/sing-vst/blob/d47157338e873ece35e31ce6eece4e037c34a395/notebooks/train_voice_colab.ipynb
-- The commit is `d47157338e873ece35e31ce6eece4e037c34a395`. The notebook checks that the code it clones is exactly this commit and stops otherwise.
-- Kaggle (only if you answer `switch-platform: kaggle` first, see below): *File -> Import notebook -> GitHub*, this commit and path
-  `notebooks/train_voice_kaggle.ipynb`.
+## 2. Attach your recordings dataset
+- The notebook reads recordings from **`/kaggle/input/singvst-myvoice/`** (`VOICE` = `myvoice` in cell (3)).
+- You need your **Private** Kaggle dataset `singvst-myvoice` holding your 14 recordings as `.wav` or `.flac` **directly in the dataset root** (no subfolders). All files must be one singer's own/consented voice. At least 10 files; after the ~10% by-file split, the held-out file(s) must total **at least 30 s** and training files **at least 10 minutes** measured on the raw files (pauses are cut later).
+- In the notebook editor's right panel click **+ Add Input / Add Data → Your Datasets** and attach **`singvst-myvoice`** so `/kaggle/input/singvst-myvoice/` exists in the run. (For RUN 2 version 1 there is only this dataset — no previous version output to attach yet.)
 
-## 2. Put your recordings on Drive
-`MyDrive/singvst/<VOICE>/raw/` with your own singing or speech as `.wav` or `.flac` files. You need **at least 10 recordings**; the notebook sets
-about a tenth aside by file as a held-out test set and stops before training if that part is under 30 s or the rest under 10 minutes.
-Dry, close-miked, one voice per file works best. Do not share the Drive folder.
+## 3. Notebook settings
+- **Accelerator:** **GPU T4** (Kaggle phone verification is now done — thank you for completing it).
+- **Internet:** **On** (needed for git clone, package installs and Hugging Face downloads; requires the phone verification you enabled).
+- **Privacy:** **Private**. Do not publish the notebook or the dataset.
 
-## 3. Edit two cells only
+## 4. Edit two cells only
 **Cell (2) consent.** Set `CONSENT_CONFIRMED = True` and `ATTESTATION` to exactly:
 
 > I confirm these recordings are my own voice, or are used with the singer's consent, and that this use is within the platform's terms.
 
-**Cell (2a) parameters.** Enter these values (the notebook checks the commit, the platform and that nothing changes within a run):
+**Cell (2a) parameters.** Enter exactly these values:
 
-| Name | Value for this issue |
+| Name | Value for RUN 2 (this issue) |
 |---|---|
-| `VOICE` | `myvoice` (or your own name: lower-case letters, digits and `-`; tell me in the response) |
-| `RUN` | `1` |
-| `EXPECTED_COMMIT` | `d47157338e873ece35e31ce6eece4e037c34a395` |
-| `RESUME` | `False` (Colab keeps its state on Drive; Kaggle rule below) |
-| `PLATFORM_EXPECTED` | `"colab"` |
-| `PRIOR_VOICE_GPU_HOURS` | `0.0` (no earlier hours: there is no ledger yet) |
-| `KILLED_HOURS` | `0.0` (must stay 0.0 on Colab) |
+| `VOICE` | `myvoice` |
+| `RUN` | `2` |
+| `EXPECTED_COMMIT` | `3acf08798f3f7b20e0fa71561844e23ea16225d2` |
+| `RESUME` | `False` (version 1 of RUN 2: no earlier Kaggle `state.tar` exists) |
+| `PLATFORM_EXPECTED` | `"kaggle"` |
 | `PRUNE` | `""` |
+| `PRIOR_VOICE_GPU_HOURS` | `0.0` (ledger total 0.0 minus ledger Kaggle 0.0) |
+| `KILLED_HOURS` | `0.0` (no earlier killed versions of this issue) |
 | `DEREVERB` | `False` (see question 2) |
 | `EPOCHS` | `200` (a multiple of 10) |
 | `SPEAKER_ID` | `0` |
-| `GUIDE` | `"tiger"` (your G-005 answer) |
+| `GUIDE` | `"tiger"` (your G-005 answer; personal non-commercial use only, C-037) |
 
-The ledger's current figure for Colab is **0.0 GPU hours**. The whole voice has a budget of **20 GPU hours** (A-015); each session is
-limited to about 10 hours; the notebook reserves 1 hour for export and evaluation.
+The ledger's current figure for Kaggle is **0.0 GPU hours** (Colab is also recorded at 0.0 h). The whole voice budget is **20 GPU hours** (A-015); each session stops itself at about **9.5 hours** elapsed so Kaggle's session limit never cuts it mid-save, and training reserves 1 hour for export and evaluation.
 
-## 4. Run it
-Choose a **GPU runtime** (a T4 is enough; a High-RAM runtime if it asks for one), then *Run all*. If a session ends with "start a new session",
-reopen the same notebook and *Run all* again: training resumes from its checkpoints on Drive. Do not edit any other cell.
+## 5. Run and resume
+Run with **Save & Run All** (the Commit / Save & Run All button — this runs in the background on Kaggle's servers with no browser idle timeout; it does **not** make the notebook public because the notebook itself is Private). You can close your browser while it runs.
 
-If the notebook prints a line starting with `owner:`, fix what it says and answer `owner-fixed: <cell>` (below). If it prints `failed: <cell> ...`,
-send me that line.
+If a version stops with `start a new session` (its 9.5-hour self-stop) or is killed by Kaggle:
+1. In a **new version**, attach the output of the **newest** version of this voice that contains a `state.tar` via **+ Add Input → Your Work** (pick its output that has `state.tar`; attach **only one** output with a `state.tar` — attaching two stops cell (3)). A version that stopped in cells (3)–(4) also carries a restored `state.tar` you can attach.
+2. Set **`RESUME = True`** (True exactly when an earlier Kaggle version of this voice has a `state.tar` in its attached output; False for RUN 2 version 1).
+3. Add the run time of every version you report as `killed` to `KILLED_HOURS` — per version `(h·3600 + m·60 + s) / 3600` rounded **up** to 4 decimals (e.g. 1h 23m 45s → `(3600+1380+45)/3600` rounded up), or `12.0` for `killed ?` — and run with **Save & Run All**.
+Keep `VOICE`, `RUN = 2`, `DEREVERB`, `EPOCHS`, `SPEAKER_ID` and `GUIDE` unchanged within RUN 2 (`params.json` on restored state is checked).
 
-## 5. Hand over the result
-Cell (17) writes `upload-run1.tar` next to your voice folder on Drive and prints a `sha256sum` line. Send me:
-1. the **line** it printed (paste it as text), and
-2. the file `upload-run1.tar` **attached** to the conversation. It holds only numbers and logs (no audio). If I cannot find the attachment I will ask you
-   to upload it instead through GitHub's web interface (*Add file -> Upload files*) to a new branch `upload-<VOICE>-run1-<n>`.
-3. the hours: download `MyDrive/singvst/<VOICE>/budget-voice.json` from Google Drive (no runtime needed), attach it, and write `hours-used: drive`
-   (or `budget-voice: none` if that file does not exist).
+If a version ends with an `owner:` line printed, fix what it says and answer `owner-fixed:` below. If a version ends with `failed: <cell> ...` printed (or a traceback ending without `failed:`), report the failure under `failed:` below.
 
-## Privacy (R-021, A-011)
-Recordings, renders and the voice package are never uploaded to this repository. Keep the Drive folder unshared. On Kaggle, the dataset and notebook must be
-**Private** and no version may be published.
+## 6. Hours reporting for every Kaggle response (`<hours>` below)
+Whenever you answer this gate (including `stop` with hours), give Kaggle hours — never figures from memory:
+- Write `hours-used: <p>` where `<p>` is the `<p>` of the **last `hours: platform <p> voice <v>` line above the newest `seq <n> state.tar` line** among this issue's versions — never from a version you report as `killed` — or write `hours-used: none` when no version of this issue printed a `seq` line.
+- Plus **one line per Kaggle version you ran since this gate was issued, oldest first** (the Versions panel lists newest first, so read it bottom-up), of the form:
+  - `seq <n> state.tar <sha256>` — for a version that printed a `seq` line (its last `seq` line),
+  - `no-gpu` — for a version that printed no `hours:` line (stopped in cells (1)–(4)),
+  - `killed <run time as the Versions panel shows it, e.g. 1h 23m 45s>` — for any other version, or `killed ?` when the panel shows no run time.
 
-## Kaggle instead of Colab (only if you prefer it)
-Answer `switch-platform: kaggle` with `budget-voice: none` **before running anything**; I then issue a Kaggle version of this gate as RUN 2. Kaggle needs a phone-verified
-account, a private dataset `singvst-<VOICE>` holding your recordings, *Save & Run All* on a T4 with **Internet: On**, and after each "start a new session"
-you attach the newest version's output that has a `state.tar` (*Add Input -> Your Work*), set `RESUME = True`, add the run time of any version you will report as
-`killed` to `KILLED_HOURS` (per version: (h*3600 + m*60 + s) / 3600 rounded up to 4 decimals, e.g. 3h 20m 0s -> 3.3334; 12.0 for `killed ?`), and run again.
+## 7. Hand over a finished run (version reaches cell 17)
+Cell (17) writes **`upload-run2.tar`** in `/kaggle/working` (shown under the finished version's **Output** pane — download it from there; it holds numbers and logs only, no audio) and prints a `sha256sum` line. Attach `upload-run2.tar` and paste its `sha256sum` line. The singing renders stay on Kaggle inside `out-run2.tar` in that version's output — download `out-run2.tar` to your own computer for listening later at G-001; never upload renders to the repo.
 
 ## Questions
-1. Are the recordings your own voice or used with the singer's consent, and is this use within the platform's terms?
-2. De-reverb: use the audio-separator model (its licence is unstated, C-043) or supply dry recordings (D-025)? The default above is **no de-reverb**: supply dry recordings.
-3. This issue is pinned to Colab. To use Kaggle, answer `switch-platform:` instead of running.
+1. Are the recordings your own voice or used with the singer's consent, and is this use within Kaggle's platform terms? (Only answer `consent: yes` if yes to both.)
+2. De-reverb: use the audio-separator model (licence unstated, C-043) or supply dry recordings (D-025)? The value above is **no de-reverb** (`DEREVERB = False`), using dry recordings. Changing it from the issued value asks for a corrected response or re-run once.
+3. This issue is pinned to **Kaggle**. To switch back to Colab, answer `switch-platform: colab` with `<hours>` for Kaggle (section 6) — Colab's earlier terms flag should be resolved by you on Colab before switching back; do not open a second Google account.
 
 ## Allowed responses
-- `consent: yes, visibility: private, voice: <VOICE>, platform: colab, dereverb: no, epochs: <N>` + hours (`hours-used: drive`) + the `sha256sum` line + the attached `upload-run1.tar`.
-  Without `consent: yes` and `visibility: private` the response is treated as `stop`. If `voice`, `dereverb` or `epochs` differ from the values above, I ask once for a corrected response or a re-run.
-- `owner-fixed: <cell from the owner: line, or params>` + hours — you fixed what an `owner:` line said; I re-issue this gate with the same commit (at most two of these and `prune:` per run).
-- `prune: <exp>` + hours — Kaggle only, after the unreadable-checkpoint `owner:` line.
-- `budget-exhausted` + hours — the notebook printed `budget: no checkpoint`; no upload exists.
-- `switch-platform: colab|kaggle` + hours — a new run on the other platform.
-- `failed: <cell number> <error text>` + hours — I fix the notebook (one attempt per report, at most three per run).
-- `stop`, optionally + hours.
+- `consent: yes, visibility: private, voice: myvoice, platform: kaggle, dereverb: no, epochs: 200` + `<hours>` (section 6) + the `sha256sum` line + the attached `upload-run2.tar`. Without `consent: yes` and `visibility: private` the response is `stop`. If `voice`, `dereverb` or `epochs` differ from this issue's values (or `training.json` `epochs_requested` differs from `EPOCHS`), I ask once for a corrected response or a re-run.
+- `owner-fixed: <cell from the owner: line, or params>` + `<hours>` — you fixed what the `owner:` line said; I re-issue keeping this `RUN` and its parameters.
+- `prune: <exp>` + `<hours>` — after the unreadable-checkpoint `owner:` line.
+- `budget-exhausted` + `<hours>` — when cell (17) printed `budget: no checkpoint` (no snapshot reached budget; no upload exists).
+- `switch-platform: colab` + `<hours>` — the other platform; `<hours>` reports Kaggle (the platform being left, per section 6).
+- `failed: <cell number> <error text>` + `<hours>` — I fix the notebook and re-issue (at most three `failed:` re-issues per RUN; RUN 1's count is separate).
+- `stop`, optionally + `<hours>`.
 
-Any other text is treated as `stop`. Hours, for Colab: attach `budget-voice.json` and write `hours-used: drive`.
+Responses starting with a listed keyword but missing a required part are asked for again (at most twice, then `BLOCKED.md`) without changing state; any other text is treated as `stop`.
 
 ## Response
 (awaiting the owner's answer; it is copied here verbatim before the implementer acts on it)
