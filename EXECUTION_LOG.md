@@ -68,6 +68,7 @@
 (4) a train SessionEnd stops the session; the next one resumes at train [train_voice_kaggle.ipynb]
   ok   STOP set: 'start a new session'
   ok   train left no marker; stages run: ['split', 'prepare', 'rvc-preprocess', 'rvc-f0', 'rvc-features', 'rvc-files']
+  ok   resumed at train: ['train', 'export', 'render-bin', 'pack', 'evaluate']
   ok   state.tar written by end_session
   ok   first session entry has end and seq: 1
   ok   resumed at train: ['train', 'export', 'render-bin', 'pack', 'evaluate']
@@ -203,3 +204,4 @@ ok   all    lessons/ and knowledge/ pass tools/check_schema.py
 | 2026-10-31T17:02:08Z | AM-09 | 1 | pass | 4834214 | notebook changed in AM-04, so GATE-G-004.md archived as GATE-G-004.run1.1.md (no response, no limit consumed) and re-issued pinned to `48342143e0177561286d656edb119254044b7d0a` (RUN 1, Colab, other values unchanged); raw notebook at the pin HTTP 200 |
 | 2026-10-31T17:02:08Z | AM-10 | 1 | pass | 4834214 | records: this row, DEVIATIONS row for D-041, checkpoint amendments 01 complete and 02 merged; tools/check_postconditions.py exits 0 |
 | 2026-11-02T14:15:19Z | S-LISTEN/G-001 | 1 | blocked | 34b4c264a8a5d63e9a9e45eb14b58c741aa661b7 | listening/G-001/round-001/result.json | Complete G-004 hosted-GPU training/evaluation renders, augment existing G-001 in S-017, then resume the existing post-G-001 step. |
+| 2026-12-29T00:46:05Z | S-017 | 2 | pass | d471573 | G-004 run1.2 failed: response recorded verbatim (archived GATE-G-004.run1.2.md); dl_pretrained fixed to two hf download calls in tools/notebook_cells/c05_assets.py and both notebooks regenerated (commits f9d919b..d471573; intermediate API push transcription lines corrected in fadd06d and d471573, remote SHA-256 verified equal to local build: colab ce1ced25, kaggle d2d1934e); pushed via GitHub MCP push_files (no git push credential in sandbox), local reset to remote per PK-49; notebook_dryrun exit 0, T-P16/T-P17 4 passed, FROZEN 93 OK; ledger results/myvoice/ledger.json issue run1.2 (platform_hours 0.0 from budget-voice: none); lesson L-20261229T003519Z-hf-include-takes-one-pattern; GATE-G-004.md re-issued RUN 1 pinned to d47157338e873ece35e31ce6eece4e037c34a395 (1 of 3 failed: re-issues) |
