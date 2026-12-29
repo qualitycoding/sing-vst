@@ -38,7 +38,7 @@ Scope: S-017 gate **G-004** (`VOICE = myvoice`). Consolidates the Colab block an
   - `RVC = /tmp/rvc` — RVC clone plus all downloaded model weights (and HF's temporary download copies under `/tmp/rvc/assets/.cache`),
   - default `TMPDIR`, `uv` cache and `pip` temp files
   all on `/tmp` (container root filesystem), reaching the threshold after pip/venv install (~15–123 s) plus the first model downloads (~155–182 s).
-- **Prepared fix (code ready and locally tested; pushed only with the `failed: 5` gate re-issue to pin the new commit):**
+- **Fix pushed (`cd8b638` `c03_helpers.py`, `ee7e077` Kaggle notebook, SHA-256 verified) and re-issued as gate `run2.2` pinned to `ee7e077434ceb5263bdb2ed178e5484458e1c830` (Version 5 recorded verbatim in `GATE-G-004.run2.2.md`, ledger `run2.2`):**
   - In `tools/notebook_cells/c03_helpers.py` Kaggle branch: `RVC = {WORKING}/rvc`, `VENV = {WORKING}/py312`, `LOCAL = {WORKING}/local` (only the small `SINGVST` git clone remains in `/tmp`), and `TMPDIR`/`TMP`/`TEMP` plus `UV_CACHE_DIR`, `PIP_CACHE_DIR`, `HF_HOME` pointed at `{WORKING}/tmp-scratch/...`.
   - `pack_state()` tars **only** `run*`, `logs`, `weights`, `assets-archive`, `pruned-*` and `budget-voice.json` into `state.tar` — so relocated venv/build/scratch folders **never enter `state.tar`** and resume semantics and the ≤20 leftover-items assert are preserved (verified by `tools/notebook_dryrun.py` and `tests/python/test_notebooks.py`).
   - `df -h` runs before and after each `archived()` download group, giving disk-usage telemetry right up to any backend stop.
@@ -54,5 +54,5 @@ Scope: S-017 gate **G-004** (`VOICE = myvoice`). Consolidates the Colab block an
 6. Gate replies (`<hours>` rules in `GATE-G-004.md` section 6):
    - `consent: yes, visibility: private, voice: myvoice, platform: kaggle, dereverb: no, epochs: 200` + `<hours>` + `sha256sum` line + attached `upload-run2.tar` (also download `out-run2.tar` locally for G-001 listening; never upload renders to the repo).
    - `owner-fixed: <cell> <hours>` only if formally reporting an unresolved `owner:` stop you fixed and want re-issued — trivial parameter typos fixed immediately and re-run without replying need no gate response.
-   - `failed: <cell> <error>` + `<hours>` for crashes/backend kills (budget: 2 of 3 used once the Version 5 response is processed).
+   - `failed: <cell> <error>` + `<hours>` for crashes/backend kills (budget: **2 of 3 used**, 1 remaining, after the `run2.2` re-issue).
 - Lesson on cell (2a) defaults: `L-20261229T220702-kaggle-cell-2a-defaults-owner-stop-not-code-failure.md`.
