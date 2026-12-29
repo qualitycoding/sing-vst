@@ -18,7 +18,9 @@ def _guarded_assets():
 
     def dl_pretrained():
         hf_env()
-        _sh_ok(f'{hf} download lj1995/VoiceConversionWebUI --revision {rev} --include "pretrained/*" "pretrained_v2/*" --local-dir assets', RVC)
+        # One --include per call: in hf 2.2.0 a second glob after --include becomes a positional filename and disables --include.
+        _sh_ok(f'{hf} download lj1995/VoiceConversionWebUI --revision {rev} --include "pretrained/*" --local-dir assets', RVC)
+        _sh_ok(f'{hf} download lj1995/VoiceConversionWebUI --revision {rev} --include "pretrained_v2/*" --local-dir assets', RVC)
 
     def dl_mute():
         hf_env()
