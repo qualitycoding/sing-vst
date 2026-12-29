@@ -41,6 +41,22 @@
         }
       ],
       "unverified": false
+    },
+    {
+      "issue": "run2.2",
+      "run": 2,
+      "platform": "kaggle",
+      "prior": 0.0,
+      "platform_hours": 0.0,
+      "versions": [
+        {
+          "no_gpu": true
+        },
+        {
+          "no_gpu": true
+        }
+      ],
+      "unverified": false
     }
   ]
 }
