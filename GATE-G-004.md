@@ -1,20 +1,20 @@
 # GATE G-004 — your hosted-GPU training run (RUN 2, Kaggle)
 
-Raised 2026-12-29T09:24:43Z by S-017 from the owner's response `switch-platform: kaggle` to the Colab RUN 1 gate (archived with that response as `GATE-G-004.run1.3.md`; Colab's RUN 1 is closed). This gate is for **Kaggle, RUN 2**. RUN 2 starts a fresh experiment folder on Kaggle and does not resume Colab's `run1` files.
+Raised 2026-12-29T21:35:50Z by S-017 on a `failed:` re-issue for **Kaggle, RUN 2** after the owner's response reporting that Version 3 was cancelled by the backend after 192.8 s (exit code 137) just after `RVC assets ready` (recorded verbatim with `hours-used: none` and three `no-gpu` lines in `GATE-G-004.run2.1.md`; this is **1 of 3** `failed:` re-issues for RUN 2). Earlier RUN 2 history: raised from the owner's response `switch-platform: kaggle` to the Colab RUN 1 gate (`GATE-G-004.run1.3.md`). RUN 2 stays a fresh experiment folder on Kaggle and does not resume Colab's `run1` files. The notebook at this pin lowers download and check memory (`HF_HUB_DISABLE_XET=1`, `--max-workers 2`, `OMP_NUM_THREADS=2`, `MKL_NUM_THREADS=2`) to prevent the exit-137 container OOM kill.
 
 Everything on Kaggle for this voice must stay **Private**: the dataset, the notebook, and every version's output. Never click *Publish* or change visibility to Public (R-021, A-011). Recordings, renders and voice packages never go into the repository (A-011, T-062).
 
 ## 1. Import the pinned notebook into Kaggle
 - Open your Kaggle notebook list → **New Notebook** (or an existing blank one) → **File → Import notebook → GitHub** (the GitHub import URL field).
 - Paste this commit-pinned notebook URL:
-  `https://github.com/qualitycoding/sing-vst/blob/3acf08798f3f7b20e0fa71561844e23ea16225d2/notebooks/train_voice_kaggle.ipynb`
-- The commit is **`3acf08798f3f7b20e0fa71561844e23ea16225d2`**. Cell (4a) clones `sing-vst` at this exact commit and stops if it differs. Importing from this URL gives you the fixed `dl_pretrained` cell (one `--include` per `hf download` call).
+  `https://github.com/qualitycoding/sing-vst/blob/c3a78832e81138c2e6b8149b1c12808902057d4e/notebooks/train_voice_kaggle.ipynb`
+- The commit is **`c3a78832e81138c2e6b8149b1c12808902057d4e`**. Cell (4a) clones `sing-vst` at this exact commit and stops if it differs. Importing from this URL gives you the fixed `dl_pretrained` cell (one `--include` per `hf download` call, plus the low-memory download settings) and the low-memory cell (6) checks. Do **not** keep running in your previously imported notebook tab — that copy still has the old code; import fresh from the URL above.
 - Keep the notebook's title whatever you like, and make sure its **visibility is Private** before saving.
 
 ## 2. Attach your recordings dataset
 - The notebook reads recordings from **`/kaggle/input/singvst-myvoice/`** (`VOICE` = `myvoice` in cell (3)).
 - You need your **Private** Kaggle dataset `singvst-myvoice` holding your 14 recordings as `.wav` or `.flac` **directly in the dataset root** (no subfolders). All files must be one singer's own/consented voice. At least 10 files; after the ~10% by-file split, the held-out file(s) must total **at least 30 s** and training files **at least 10 minutes** measured on the raw files (pauses are cut later).
-- In the notebook editor's right panel click **+ Add Input / Add Data → Your Datasets** and attach **`singvst-myvoice`** so `/kaggle/input/singvst-myvoice/` exists in the run. (For RUN 2 version 1 there is only this dataset — no previous version output to attach yet.)
+- In the notebook editor's right panel click **+ Add Input / Add Data → Your Datasets** and attach **`singvst-myvoice`** so `/kaggle/input/singvst-myvoice/` exists in the run. (Attach **only** this dataset for this run: do **not** attach outputs of the earlier cancelled RUN 2 versions — they stopped before saving a `state.tar`.)
 
 ## 3. Notebook settings
 - **Accelerator:** **GPU T4** (Kaggle phone verification is now done — thank you for completing it).
@@ -32,12 +32,12 @@ Everything on Kaggle for this voice must stay **Private**: the dataset, the note
 |---|---|
 | `VOICE` | `myvoice` |
 | `RUN` | `2` |
-| `EXPECTED_COMMIT` | `3acf08798f3f7b20e0fa71561844e23ea16225d2` |
-| `RESUME` | `False` (version 1 of RUN 2: no earlier Kaggle `state.tar` exists) |
+| `EXPECTED_COMMIT` | `c3a78832e81138c2e6b8149b1c12808902057d4e` |
+| `RESUME` | `False` (keep False — none of the earlier cancelled RUN 2 versions produced a `state.tar`) |
 | `PLATFORM_EXPECTED` | `"kaggle"` |
 | `PRUNE` | `""` |
 | `PRIOR_VOICE_GPU_HOURS` | `0.0` (ledger total 0.0 minus ledger Kaggle 0.0) |
-| `KILLED_HOURS` | `0.0` (no earlier killed versions of this issue) |
+| `KILLED_HOURS` | `0.0` (the three reported versions were `no-gpu` — no `hours:` line — and add 0.0 unlogged hours) |
 | `DEREVERB` | `False` (see question 2) |
 | `EPOCHS` | `200` (a multiple of 10) |
 | `SPEAKER_ID` | `0` |
