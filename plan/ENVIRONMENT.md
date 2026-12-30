@@ -16,6 +16,8 @@
 | RVC | commit `81eed5e8f68b6bed1789f682fe78cdd324495afc` | | C-001, C-022 |
 | RVC assets | Hugging Face `lj1995/VoiceConversionWebUI`, `--revision main` (S-013 records the resolved revision here) | | C-032 |
 | huggingface_hub (download venv only) | 2.2.0 (`hf download` flags checked 2026-10-15) | | C-032 |
+| huggingface_hub (HF Jobs orchestration/reporting) | 2.8.0 | wheel sha256 `e70940e7dda7b2c49d5bfe521d380501322ba9b96c33745318ffd902793c5ad6`; Jobs flags/API checked 2026-12-31 | C-072, C-076, research/spikes/hf-jobs-amendment-03 |
+| HF Jobs training image | `pytorch/pytorch:2.7.1-cuda12.8-cudnn9-devel` | digest `sha256:3d614dfd422b7e43647491cbf07d6acc516c032fc49c594a94afdebd52552fb9` (Linux/amd64 registry record checked 2026-12-31; CUDA/toolchain execution still canary-gated) | C-075, D-045 |
 | GitHub Actions | checkout v7, setup-python v7, upload-artifact v7, download-artifact v8 | | C-045 |
 | Mutation testing (S-MUTATE) | mutmut 3.8.1 + closure in `python/requirements-mutate.txt` (11 pins, resolved against the toolkit lock; pytest stays 9.1.1); installed `--no-deps` on top of the lock | PyPI lookups 2026-10-31 (all exist) | D-044, research/spikes/mutmut |
 | Coverage (S-REVIEW) | GCC 13.3 `gcov` (with the compiler); coverage.py 7.17.0 (in `python/requirements-mutate.txt`) | | D-042 |
@@ -86,4 +88,3 @@ clone`, `cmake -S . -B build …` and `cmake --build build --config Release --pa
 checked by `cmake/Dependencies.cmake`. Outputs: `build/plugin/SingVst_artefacts/Release/VST3/Sing VST.vst3` (copy the whole
 bundle to a folder your DAW scans for VST3 plug-ins), `build/plugin/SingVst_artefacts/Release/Standalone/`, and
 `build/cli/singvst-render` (`.exe` on Windows; `build/cli/Release/` with the Visual Studio generator).
-

@@ -66,3 +66,19 @@ Verdicts (counted from the tables below): **confirmed** 25 · **falsified** 4 ·
 Every falsified item was already corrected in the implementation (S-011, S-013, S-000) and logged; what remained was the plan text.
 D-043 (Amendment 02, generation branch) records the corrected D-012 converter contract, the conditional D-036 / S-000 rules and C-048's
 values, and runs with Amendment 02's cold read and pre-mortem round. No frozen test changes; no re-freeze.
+
+## Amendment 03 re-audit (2026-12-30 UTC; S-017 forward only)
+This addendum does not rewrite the implementation-time verdicts above or S-000…S-016. It checks the new HF Jobs premises
+against C-072…C-076 and premortem/round-8.md. Separate addendum verdicts: **confirmed** 2 · **falsified** 1 ·
+**unverifiable** 5.
+
+| Item | Premise checked | Evidence and verdict | Correction / risk link |
+|---|---|---|---|
+| A-009 | The original free-Colab/Kaggle-only route still covers S-017. | **falsified** for the forward route by the owner's closed Colab route, blocked Kaggle RVC workload and explicit HF Jobs choice. The HF CPU smoke test is real but does not prove GPU training (C-076). | L-20261230T211000Z-free-hosted-gpu-premise-no-longer-covers-owner-route; K item generated from C-076; D-045; R-133 |
+| A-015 | The 20-hour cap remains a valid owner decision. | confirmed as a decision, but HF Starting + Running billing is broader than stage GPU time. | D-035 ledger and D-045 remaining-budget timeout; R-122, R-123 |
+| D-045 | Owner-side access-token auth can run/report Jobs without browser OAuth. | confirmed only for the owner's fine-grained token and CPU smoke (C-076); secret forwarding still requires implementation checks. | R-126, R-127 |
+| D-045 | The pinned image provides a working cu128/CUDA/build environment on the selected HF GPU. | unverifiable without a paid GPU canary; registry existence is the only current evidence (C-075). | R-128, R-129, R-133 |
+| D-045 | Private bucket permissions and durable writes survive every terminal/kill path. | unverifiable until the runner and canary execute; bucket interfaces are verified (C-074). | R-125 |
+| D-045 | Server durations and terminal reports can account for Jobs with no final runner file. | unverifiable on a live failed Job, although huggingface_hub 2.8.0 exposes the required server field and the synthetic rounding cases pass. | R-122, R-123 |
+| D-045 | Durable manifests make resume safe and prevent silent from-scratch double spend. | unverifiable until the non-frozen runner dry run and owner resume; no Kaggle `state.tar` rule is reused. | R-130, R-132 |
+| G-004/T-P22 | Generated claim/knowledge and cross-reference checks cover the amendment. | unverifiable on `gen` alone for impl-owned references, as in Amendment 02; must be rechecked after merge. | R-131 |

@@ -62,3 +62,18 @@ premortem/RISK_REGISTER.md.
    GPU is unavailable (R-001). It is a planning amendment, followed by a cold read on the removal.
 
 Medium/Low residuals: premortem/RISK_REGISTER.md (status `open`); R-108…R-115 are mitigated in the text.
+
+## C. Amendment 03 — HF Jobs (forward only, no change to D-040)
+Amendment 03 does not reopen the accepted Colab/Kaggle history or request a new acceptance decision. It adds a
+forward-only provider option after the owner closes the old issue with `switch-platform: hf_jobs`. The shared 20-hour cap
+now includes HF's provider-billed Starting + Running time as well as the existing Colab/Kaggle/unlogged figures; the
+stage-based notebook metrics are not relabelled as billed time (D-035, D-045, R-122).
+
+- **High, open pending implementation/canary:** R-122 (billed-job accounting), R-125 (private durable buckets),
+  R-127 (secret isolation), R-128 (image/toolchain/CUDA), R-130 (validated resume), R-133 (GPU/full-run evidence gap).
+- **Medium/Low:** R-123 (startup timeout) and R-126 (OAuth) have controls verified at interface/owner-login level;
+  R-124 (credits), R-129 (disk), R-132 (notebook-only assumptions) remain open until execution; R-131 (T-P22) is
+  mitigated by generated claims/knowledge and the required post-merge check.
+- The planner ran no paid Job and makes no GPU training/duration claim. The implementing session must run the non-frozen
+  dry runs and the billed canary before a full RUN, then show both stage and billed hours at G-001. See
+  premortem/round-8.md and premortem/coldread-pass-16.md.
