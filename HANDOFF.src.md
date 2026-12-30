@@ -2,13 +2,14 @@
 
 ## Purpose
 Build **sing-vst**: a VST3/Standalone instrument (Windows x64, Linux x64) that sings typed or MIDI-imported lyrics on MIDI
-notes in a voice trained from the owner's recordings. A DiffSinger guide renders pitch + lyrics; an RVC v2 model trained on a
-free hosted GPU converts the timbre (D-020). Plus the CLI `singvst-render` and the Python toolkit `singvst_train` with the
-Colab/Kaggle notebooks.
+notes in a voice trained from the owner's recordings. A DiffSinger guide renders pitch + lyrics; an RVC v2 model trained on
+an owner-selected hosted GPU converts the timbre (D-020). Plus the CLI `singvst-render`, the Python toolkit `singvst_train`,
+the Colab/Kaggle notebooks and the standalone HF Jobs runner (D-045).
 
 **Active profiles:** `software`, `computational` (plan/PROFILE.md). `software.deploys = false`.
 **Protocol:** planning protocol **v3.6** (external repository qualitycoding/skills, commit `b361dab`, D-041; the plan was
-written under v3.3, `9636a79`, D-034, and brought to v3.6 by `plan/AMENDMENT-01.md` and `plan/AMENDMENT-02.md`); every
+written under v3.3, `9636a79`, D-034, and brought to v3.6 by `plan/AMENDMENT-01.md`, `plan/AMENDMENT-02.md` and
+`plan/AMENDMENT-03.md`); every
 section the implementer needs is copied verbatim in `plan/PROTOCOL_EXCERPTS.md`.
 
 ## Reading order
@@ -31,7 +32,8 @@ export SINGVST_RENDER_BIN=$PWD/../build-core/cli/singvst-render                 
 ../venv-lock/bin/python -I -m pytest -q -m "not torch and not voice and not network"         # T-P01…T-P27, T-060…T-062
 ```
 T-059 (pluginval) and T-P19 (`torch`) run in CI (`.github/workflows/ci.yml`); T-P20 (`voice`) runs in the owner's notebook
-at S-017. Read CI results through the REST API (jobs, steps, check-run annotations), never the log host (D-018, PK-14).
+or the standalone HF Jobs runner at S-017. Read CI results through the REST API (jobs, steps, check-run annotations), never
+the log host (D-018, PK-14).
 
 ## Verifying the freeze
 `sha256sum -c tests/FROZEN_MANIFEST.sha256` must print OK for every line (also T-060 and the CI `repo` job).
@@ -91,10 +93,11 @@ starts a planning session that runs the amendment of plan/PROTOCOL_EXCERPTS.md �
 `tools/freeze.py`, cold read and pre-mortem on the changed items) and pushes to the generation branch; the implementer then
 merges the generation branch into the impl branch and resumes. After `proceed-with-thresholds` it resumes at S-017 action
 5. After `raise-budget-to: <total hours>` (the amendment sets A-015 and D-035's `BUDGET_HOURS` to that total; G-001's retrain
-bound is `BUDGET_HOURS` − 1) it sets `BUDGET_HOURS` in cell (3) of both notebooks, re-runs
-`../venv-lock/bin/python -I tools/notebook_dryrun.py` (exit 0), Saves, and re-issues GATE-G-004.md for the **same** `RUN`
-(its experiment resumes from its checkpoints) with `EXPECTED_COMMIT` = the new head and `PRIOR_VOICE_GPU_HOURS` from the
-voice ledger (S-017 action 1a).
+bound is `BUDGET_HOURS` − 1) it sets `BUDGET_HOURS` in cell (3) of both notebooks and in the non-frozen HF Jobs runner,
+re-runs `../venv-lock/bin/python -I tools/notebook_dryrun.py` and `python3.12 tools/hf_jobs_runner_dryrun.py` (both exit 0),
+Saves, and re-issues GATE-G-004.md for the **same** `RUN` (its experiment resumes from its checkpoints) with
+`EXPECTED_COMMIT` = the new head, `PRIOR_VOICE_GPU_HOURS` and, on HF Jobs, `PRIOR_HF_JOB_HOURS` from the voice ledger,
+and a fresh remaining-budget timeout (S-017 action 1a, D-045).
 
 ## Halt / deviation protocol
 - Work on `impl-gen-20261004T095012Z-singing-voice-vst-pitch-lyrics`. Every command that writes into the repository ends with
