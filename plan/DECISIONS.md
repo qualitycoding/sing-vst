@@ -603,15 +603,16 @@ cwd `<rvc>`; every other command runs with cwd `<run>`.
 singer's consent, and that this use is within the platform's terms." (A-011). **Parameters cell** (2a): `VOICE = "myvoice"`
 (lower-case letters, digits and `-`), `RUN = 1`, `EXPECTED_COMMIT = "<40-hex commit named in GATE-G-004.md>"`,
 `RESUME = False` (Kaggle: True exactly when an earlier Kaggle version of this voice has a `state.tar` in its output — the
-single definition below; R-068), `PLATFORM_EXPECTED = ""` in both notebooks (GATE-G-004.md states `"colab"` or `"kaggle"`;
-cell (3) raises `OwnerAction` "PLATFORM_EXPECTED is '<value>' but this is the <PLATFORM> notebook: use the notebook
+single definition below; HF Jobs: the durable-job-manifest rule of D-045; R-068, R-130), `PLATFORM_EXPECTED = ""` in both notebooks (GATE-G-004.md states `"colab"` or `"kaggle"`;
+the standalone D-045 runner requires `"hf_jobs"`; cell (3) raises `OwnerAction` "PLATFORM_EXPECTED is '<value>' but this is the <PLATFORM> notebook: use the notebook
 GATE-G-004.md names" when it differs from the notebook's own `PLATFORM`, including when left empty; R-082),
 `PRUNE = ""` (Kaggle: the `<exp>` a `prune:` response named, as its re-issued GATE-G-004.md states; one-shot:
 `restore_state` skips `logs/<PRUNE>/` and `weights/<PRUNE>_e*_s*.pth` (snapshots of the discarded training) only when the restored state holds no `pruned-<PRUNE>` marker, and then writes
 `WORKING/pruned-<PRUNE>`, which `pack_state` packs; `pack_state` always packs all of `logs/`; so only the first version
 after the `prune:` re-issue restarts that run's training and every later version resumes it; ignored on Colab, where the
 owner deletes the folder; R-102, R-112), `PRIOR_VOICE_GPU_HOURS = 0.0` (the GPU hours of this voice that this
-platform's `budget-voice.json` does not hold — the other platform's runs and every unlogged Kaggle version — as
+platform's own accounting does not hold — the other platforms' runs and every unlogged Kaggle version; always ledger
+`total` minus the ledger value for `PLATFORM_EXPECTED`, with a missing `hf_jobs` value read as 0.0 — as
 GATE-G-004.md states from the repository ledger `results/<VOICE>/ledger.json`, 4 decimals, R-082, R-095, R-097),
 `KILLED_HOURS = 0.0` (Kaggle: the sum of the `killed` run times, in hours as §Voice ledger converts them, of this
 issue's earlier versions; the owner adds each killed version's time before starting the next version, as GATE-G-004.md
@@ -631,13 +632,16 @@ naming earlier runs' `logs/<exp>/` as the largest deletable items (R-033, R-063)
 Colab (`switch-platform`)" instead, because Kaggle state cannot be pruned by hand (R-102).
 **GPU time** = the wall-clock time of the stages rvc-f0, rvc-features, train, export and evaluate, prepare when
 `DEREVERB` (the separator runs on the GPU), plus cell (16) (`t-p20`); cell (12)'s parity check runs inside the export
-stage's `run` and cell (15)'s `ceiling.json` inside the evaluate stage's `run`, so they count as those stages. Cell (1)
+stage's `run` and cell (15)'s `ceiling.json` inside the evaluate stage's `run`, so they count as those stages. This
+stage-based measure remains the meaning of `budget.json` and `budget-voice.json` on HF Jobs too; it is distinct from HF's
+provider-billed Starting + Running time, which D-045 records separately in the voice ledger (R-122). Cell (1)
 sets `SESSION_T0 = CLOCK()` before `!nvidia-smi`; `SESSION` (the session's UTC start, `YYYYmmddTHHMMSSZ`) is derived from
 it in cell (3); each session also records `session_hours` = `CLOCK()` − `SESSION_T0` at its end, which is what platform
 quotas charge (R-062).
 **Kernel and helpers** (shared by all cells; names fixed): the notebook kernel (not the venv) runs the orchestration; after
 step (4a) it does `sys.path.insert(0, f"{SINGVST}/python")` and imports `pipeline` lazily inside `make_stages` and later
-cells (`pipeline.py` is standard-library only). Globals: `PLATFORM` ("colab"|"kaggle"), `ROOT`, `RUNDIR`, `LOCAL`, `RVC`,
+cells (`pipeline.py` is standard-library only). Globals: `PLATFORM` ("colab"|"kaggle" in a notebook, "hf_jobs" in the
+D-045 runner), `ROOT`, `RUNDIR`, `LOCAL`, `RVC`,
 `SINGVST`, `VENV`, `SESSION`, `SESSION_T0`, `STOP` (bool), `STOP_REASON` (str, `""` until a stop), `WORKING` (Kaggle:
 `PATH_ROOTS["kaggle"] + "/working"`; Colab: `None`), `BUDGET_HOURS` (20), `CLOCK = globals().get("CLOCK", time.time)`
 (seconds; every duration in this decision is measured with it), `HEARTBEAT_INTERVAL = globals().get("HEARTBEAT_INTERVAL",
@@ -653,7 +657,9 @@ elapsed hours to `stage_hours[name]` for GPU-time stages and clears `CURRENT_STA
 budget stop with no loadable snapshot), `write_params()` (step (4e)),
 `start_session()` (step (4e), after `write_params()`: appends this session's `sessions[]` entry — `seq`, `restored_from`,
 `prior` = `PRIOR_VOICE_GPU_HOURS`, `commit`, `start`, `end` null, `gpu_hours` 0, `session_hours` 0, `stage_hours` {},
-`stages_run` [], `killed_hours` = `KILLED_HOURS`, `restored_from` = the global `RESTORED_FROM` — and starts the heartbeat), `RESTORED_FROM` (cell (3) sets it to
+`stages_run` [], `killed_hours` = `KILLED_HOURS`, `restored_from` = the global `RESTORED_FROM` — and starts the heartbeat),
+`PRIOR_HF_JOB_HOURS` (HF Jobs only: the ledger's `hf_jobs` value before this issue, supplied separately as D-045 says;
+it is not inferred from the stage-based `budget-voice.json`), `RESTORED_FROM` (cell (3) sets it to
 `restore_state`'s return value on Kaggle and to `None` on Colab; the dry run sets it the same way before each
 `start_session`), `make_dirs()` (step (4e): creates `<run>/` with `state/`, `out/` and `out/env/`, `<root>/logs/<exp>/`
 and `<root>/weights/`, and the symlinks `<rvc>/logs/<exp>` → `<root>/logs/<exp>` and `<rvc>/assets/weights` →
@@ -853,9 +859,10 @@ running session is counted once and without the heartbeat's lag; every write of 
 Σ `runs`, `v` = the voice total, both rounded up to 4 decimals as §Voice ledger says);
 which figure a G-004 response reports is defined in §Voice ledger (A-015 is per voice; R-062).
 **Voice ledger** (PK-77; R-082, R-095, R-097): the authoritative record of the voice's GPU hours is
-`results/<VOICE>/ledger.json` in the repository, `{"colab": h, "kaggle": h, "unlogged": h, "total": h, "issues": [...]}`;
-a missing file means all four 0 and no issues. S-017 **sets** the answered issue's record — re-entering a response
-replaces the record in place, never adds a second one — then recomputes the four totals and commits the file: for a
+`results/<VOICE>/ledger.json` in the repository, `{"colab": h, "kaggle": h, "hf_jobs": h, "unlogged": h, "total": h, "issues": [...]}`;
+a missing file means every numeric field 0.0 and no issues; a missing `hf_jobs` key in an existing ledger also reads as
+0.0. S-017 **sets** the answered issue's record — re-entering a response
+replaces the record in place, never adds a second one — then recomputes the five numeric fields and commits the file: for a
 `consent:` response after its action 2a checks pass (until then 2a uses the issued values in GATE-G-004.md), for every
 other response at once; when the files are re-asked twice and S-017 ends in `BLOCKED.md`, the record is written from
 the response as given with `"unverified": true`. With `hours-used: none` or `budget-voice: none` the record's
@@ -865,8 +872,10 @@ Record: `{"issue": "run<RUN>.<k>"` (the name its gate file gets when archived, S
 the issue's `PLATFORM_EXPECTED` — the platform whose notebook produced the figure, never a `switch-platform` target —
 `"switch_to"`: the target of a `switch-platform` response (else absent), `"prior"`: the issued `PRIOR_VOICE_GPU_HOURS`,
 `"platform_hours"`, `"versions"`: the response's Kaggle lines, oldest first, each `{"seq", "sha256"}`,
-`{"killed_hours": h}` or `{"no_gpu": true}`, `"unverified"`: `true` only as above, else `false`}` (R-111); for a Colab
-`consent:` the uploaded `budget-voice.json` is the source even when the record is unverified.
+`{"killed_hours": h}` or `{"no_gpu": true}`, `"jobs"`: the response's HF Jobs lines, oldest first, each
+`{"id", "status", "billable_secs" (or null when the line says `unavailable`), "timeout_secs", "billed_hours"}`,
+`"unverified"`: `true` only as above, else `false`}` (`versions` and `jobs` are present only for their respective
+platforms; R-111, R-122); for a Colab `consent:` the uploaded `budget-voice.json` is the source even when the record is unverified.
 `platform_hours` comes from a file or a notebook line, never from memory (R-082, R-095): **Colab** — Σ `runs` of the
 `budget-voice.json` attached with the response (the uploaded one for `consent:`; for every other Colab response the
 owner downloads `MyDrive/singvst/<VOICE>/budget-voice.json` from Google Drive, which needs no runtime and includes every
@@ -876,15 +885,34 @@ last `hours:` line above the newest `seq <n> state.tar` line among this issue's 
 Σ `runs` inside the `state.tar` that version packed); a version reported `killed` is never a source; with no `seq` line in
 this issue the owner answers `hours-used: none` and the platform's previous ledger value is kept. A platform's figure
 never decreases (each is a cumulative Σ `runs`): a figure below the platform's ledger value — computed without the record
-being replaced and without `unverified` records — is asked for again (at most twice, then `BLOCKED.md`). For a Kaggle
-`consent:`, `p` must equal Σ `runs` of the uploaded `budget-voice.json` (S-017 action 2a).
+being replaced and without `unverified` records — is asked for again (at most twice, then `BLOCKED.md`). HF Jobs is
+cumulative across the unique job records above rather than file-sourced from `budget-voice.json`. For a Kaggle
+`consent:`, `p` must equal Σ `runs` of the uploaded `budget-voice.json` (S-017 action 2a). **HF Jobs** — the response's
+`budget-job:` lines are the source, never the stage-based `budget-voice.json` and never a successful final budget write.
+Every Job launched for this issue appears exactly once, including `ERROR`, `CANCELED`, `DELETED`, timeout and killed Jobs;
+`budget-job: none` means no Job ran. All Jobs must be terminal. For a Job whose `started_at` is set, integer
+`billable_secs` = `min(durations.total_secs, timeout_secs)`. This server-side total is a conservative upper bound for
+Starting + Running (it can also include unbilled scheduling); `running_secs` alone is forbidden because it omits Starting.
+A Job that never started has `billable_secs` = 0 even if its scheduling total is nonzero. `unavailable` is reserved for a
+started Job whose `total_secs` cannot be read and uses `ceil(timeout_secs / 60)` minutes as the conservative bound;
+otherwise billed time is `ceil(billable_secs / 60)` minutes. Convert each Job's billed minutes independently to hours with
+the round-up rule below. On a new issue, `platform_hours` is the prior HF Jobs cumulative value plus Σ its unique Job IDs'
+`billed_hours`. Re-entering a response replaces that issue's record, then all HF records are replayed in issue order and
+each HF record's `platform_hours` is recomputed as the cumulative unique-Job hours through that issue. A Job ID belongs to
+its earliest issue and is counted once, using the corrected record of that owning issue; repeating it in a later issue is
+rejected rather than counted again. A correction to the owning issue may add a missing Job or raise a
+duration, but may not remove an already counted Job, lower any duration, reuse an ID with a different timeout, or lower
+`platform_hours`; violations are asked for again under the gate's two-attempt rule. Unknown durations therefore remain in
+`hf_jobs`, never escape into an unreported category (R-122, R-123).
 Kaggle version lines, oldest first: `seq <n> state.tar <sha256>` for a version that printed one; `no-gpu` for a version
 that printed no `hours:` line at all (it ran no GPU-time stage — a stop in cells (1)–(4)), counted 0; `killed <run
 time>` for any other version. A `killed` run time `<h>h <m>m <s>s` (a missing component is 0) is (h·3600 + m·60 + s) /
 3600 hours, rounded up to 4 decimals per version; when the Versions panel shows no run time for it, the owner writes
 `killed ?`, counted 12 h (the session limit, C-019; UNVERIFIED panel field). Totals: `colab` and `kaggle` = the `platform_hours` of the newest record — the last element of `issues` — on that
-platform (the figure already sums all of the platform's runs, so it is set, never summed), 0 when none; `unlogged` = Σ
-`killed_hours` over all records; `total` = `colab` + `kaggle` + `unlogged`. Every stored hour value, `PRIOR_VOICE_GPU_HOURS`
+platform (Colab/Kaggle figures already sum all of that platform's runs, so they are set, never summed), 0 when none;
+`hf_jobs` = Σ `billed_hours` over the unique HF Job IDs obtained by replaying the records above, 0 when none; `unlogged` = Σ
+`killed_hours` over all records; `total` = `colab` + `kaggle` + `hf_jobs` + `unlogged`. Every stored hour value,
+`PRIOR_VOICE_GPU_HOURS`, `PRIOR_HF_JOB_HOURS`
 and the totals are held as integer ten-thousandths of an hour: a measured or converted value `x` becomes
 `math.ceil(round(x·10⁴, 6))` once (rounded **up**, the `round` removing float noise so an exact 4-decimal value is not
 raised), and sums, differences and comparisons are done on those integers; the S-017 `prior` and `killed_hours` checks
@@ -910,7 +938,9 @@ stage→commit table, R-054) and the directory `env/` (from `out/env/`, every se
 that may be pasted as text; R-056).
 Renders and voice packages stay on the owner's Drive or machine (A-011, T-062).
 **Visibility (R-021):** the Kaggle dataset `singvst-<VOICE>` and the Kaggle notebook are **Private** and no version is
-published; the Drive folder is not shared. Cell (1) of the Kaggle notebook prints this reminder; GATE-G-004.md requires it.
+published; the Drive folder is not shared. On HF Jobs the automatic `jobs-artifacts` bucket and the explicit output bucket
+are private, recordings are mounted read-only, outputs use a `:rw` private bucket mount, and no repository, bucket or
+artifact is made public (D-045, R-125, R-127). Cell (1) of the Kaggle notebook prints this reminder; GATE-G-004.md requires it.
 
 **Guide voicebank** (when G-005 answers `use-tiger`): the owner downloads
 `https://github.com/spicytigermeat/tiger_diffsinger/releases/download/v102/TIGER_DS_v102_PACK.zip` inside the notebook,
@@ -1061,6 +1091,180 @@ amendment halts again with the survivors named (R-121). The implementer never lo
 **C++ opt-out:** the core and plugin are not mutation-tested. Mull, the maintained C++ mutation tool, needs a Clang/LLVM
 toolchain of its own version; the pinned toolchain is GCC 13.3 and MSVC, and the implementation host has no clang (checked
 2026-10-30) and no root. C++ correctness rests on the frozen C++ suite, ASan/UBSan/TSan, pluginval and S-ADVERSARIAL.
+
+### D-045 Amendment 03: standalone Hugging Face Jobs training (plan/AMENDMENT-03.md)
+**Scope and evidence.** S-017 may use `PLATFORM = "hf_jobs"` after the owner's operational `switch-platform: hf_jobs`
+response. The switch is an owner-directed move of the same consented workload to another provider after the Kaggle issue
+has been closed and its hours recorded; it is not a retry, mirror, obfuscation or other circumvention of Kaggle's block.
+S-000…S-016, the notebooks, frozen files and frozen tests are unchanged. HF's CPU smoke test proves only that Job
+`6b35614196fdc27e8a61095a` downloaded the 24 pinned RVC asset files (2.40 GB in 16.5 s); GPU availability, the full
+pipeline, CUDA compatibility and training duration are **UNVERIFIED** until the canary and owner run below (C-076, PK-04).
+The official HF interfaces and the immutable image pin are in C-072…C-075 and research/spikes/hf-jobs-amendment-03.
+
+**Files implemented on `impl` after the planning merge.** Add non-frozen `tools/hf_jobs_runner.py` and
+`tools/hf_jobs_runner_dryrun.py`; an optional non-frozen `tools/hf_job_common.py` may hold pure configuration, accounting
+and manifest helpers. Add non-frozen tests beside them without adding them to `tests/FROZEN_MANIFEST.sha256`. The runner
+uses `singvst_train.pipeline.make_stages` and `run_stages`, the stage table, order, markers and every
+`python -m singvst_train.cli` call of D-035, plus the same RVC commands and commit
+`81eed5e8f68b6bed1789f682fe78cdd324495afc`. It does not import, rewrite or execute a notebook and does not require
+Jupyter. `tools/check_postconditions.py`, which exists only on `impl` and is not frozen, is broadened there for the HF
+artifacts and gate form; it is not added to `gen`.
+
+**Owner configuration.** GATE-G-004.md supplies an owner-local `hf-job.env`, never committed and containing no token:
+```text
+CONSENT_CONFIRMED=True
+ATTESTATION='I confirm these recordings are my own voice, or are used with the singer's consent, and that this use is within Hugging Face's terms.'
+VOICE=myvoice
+RUN=3
+EXPECTED_COMMIT=<full 40-hex impl commit>
+RESUME=False
+PLATFORM_EXPECTED=hf_jobs
+PRIOR_VOICE_GPU_HOURS=0.0
+PRIOR_HF_JOB_HOURS=0.0
+KILLED_HOURS=0.0
+PRUNE=
+DEREVERB=False
+EPOCHS=200
+SPEAKER_ID=0
+GUIDE=tiger
+JOB_TIMEOUT_SECONDS=36000
+SELF_STOP_SECONDS=32400
+```
+These are the non-notebook equivalents of cells (2) and (2a). `RUN`, `EXPECTED_COMMIT`, `DEREVERB`, `EPOCHS`, `SPEAKER_ID`
+and `GUIDE` follow S-017 action 1a. `PRIOR_VOICE_GPU_HOURS` = ledger `total` − ledger `hf_jobs` (0.0 at the initial switch);
+`PRIOR_HF_JOB_HOURS` = ledger `hf_jobs`; `KILLED_HOURS` = 0.0 because every killed HF Job is reported as a `budget-job:`
+line; `PRUNE` remains empty (the Kaggle-only `prune:` response is not offered on HF Jobs). `BUDGET_HOURS` is the constant
+20 in the runner, changed only by a `raise-budget-to` amendment. The runner rejects an absent or different attestation,
+a non-40-hex commit, unknown keys, malformed booleans/numbers, `PLATFORM_EXPECTED != "hf_jobs"`, nonzero `KILLED_HOURS`
+or a negative prior value with `owner: 1 …`. The env file never contains `HF_TOKEN`, another secret, a recording path or
+an audio payload.
+
+**Remaining-budget timeout.** Before every launch the implementer computes an effective spent total = ledger `total` plus
+the billed hours of any same-voice Jobs, especially a canary, not yet represented in that ledger. With integer seconds a
+full launch uses `JOB_TIMEOUT_SECONDS = min(36000, floor((BUDGET_HOURS - effective spent total) * 3600))` and
+`SELF_STOP_SECONDS = min(32400, JOB_TIMEOUT_SECONDS - 3600)`; with no unledgered Job this is exactly the ledger-total
+formula. A full training launch requires both values positive and at least one hour left after the one-hour
+export/evaluation reserve; otherwise the existing budget-exhausted path is used. After a canary, `report` supplies its
+terminal billed hours and these two values are refreshed before the full launch without re-answering or changing the gate.
+The command must pass `--timeout "${JOB_TIMEOUT_SECONDS}s" --attempts 1`; the runner checks that `HF_JOB_TIMEOUT` equals
+`JOB_TIMEOUT_SECONDS`. The explicit timeout is mandatory: HF's default is 30 minutes and its clock includes image pull
+and volume mounts (C-072). The runner's self-stop leaves one hour for final durable writes and provider startup overhead;
+there are no automatic retries hidden under one Job ID. A canary instead uses
+`JOB_TIMEOUT_SECONDS = min(3600, floor((BUDGET_HOURS - effective spent total) * 3600))` and
+`SELF_STOP_SECONDS = min(1800, JOB_TIMEOUT_SECONDS - 60)`, both required positive, and its billed time also enters the
+next launch's effective spent total and the ledger.
+
+**Pinned image and flavours.** Use the immutable Linux/amd64 development image
+`pytorch/pytorch:2.7.1-cuda12.8-cudnn9-devel@sha256:3d614dfd422b7e43647491cbf07d6acc516c032fc49c594a94afdebd52552fb9`
+(C-075). The orchestration venv is uv-managed Python 3.12 with `huggingface_hub==2.8.0`; the training venv and package
+order are exactly D-035 §Notebook environment, including `torch==2.7.1+cu128`, `torchaudio==2.7.1+cu128` and uv 0.13.1.
+The runner records D-045's pinned image digest (the launch reference is the registry identity check) and checks Python and
+torch versions, CUDA availability and arch list, and the presence of `nvcc`, `cmake`, `g++` and `ffmpeg` before any heavy
+stage. Default flavour is `t4-medium` (8 vCPU,
+30 GB RAM, 16 GB VRAM, 100 GB ephemeral disk, $0.60/h at planning time). `t4-small` (15 GB RAM, 50 GB disk, $0.40/h) and
+`l4x1` (30 GB RAM, 24 GB VRAM, 400 GB disk, $0.80/h) are owner-selectable alternatives only after `hf jobs hardware`
+shows availability; prices and availability are rechecked, not treated as permanent facts (C-073). T4 uses batch size 8
+under D-035's ≥14-GiB rule. Any flavour change keeps the same timeout, accounting and canary requirements.
+
+**Privacy and exact launch interface.** The owner logs in on their own machine with
+`hf auth login --token "$HF_TOKEN"` (or `python -m huggingface_hub.cli.hf auth login --token "$HF_TOKEN"` when `hf` is not
+on PATH), never browser OAuth; `hf auth list` must show an access token with Jobs write permission (C-076). The token is
+not pasted literally into a command, env file, source, log or Git. A Job receives it only through `--secrets HF_TOKEN`
+(or `-s HF_TOKEN`); the runner uses the secret-provided environment value without printing it. `HF_TOKEN` and
+`HUGGING_FACE_HUB_TOKEN` must not accidentally override a different stored identity during reporting. The owner creates or
+locks the output bucket with `hf buckets create "$HF_NAMESPACE/singvst-$VOICE" --private` (already-exists is harmless) and
+`hf buckets settings "$HF_NAMESPACE/singvst-$VOICE" --private`; the automatically created `jobs-artifacts` bucket is also
+checked private. No HF repository, bucket or artifact is ever made public, no package/version is published, and no port is
+exposed. Full training is launched exactly in this form (line continuations are shell syntax, not additional arguments):
+```bash
+hf jobs run --detach --attempts 1 --flavor t4-medium \
+  --timeout "${JOB_TIMEOUT_SECONDS}s" \
+  --label "singvst_voice=${VOICE}" --label "singvst_run=${RUN}" \
+  --env-file ./hf-job.env --secrets HF_TOKEN \
+  -v ./recordings:/input:ro \
+  -v "hf://buckets/${HF_NAMESPACE}/singvst-${VOICE}:/output:rw" \
+  pytorch/pytorch:2.7.1-cuda12.8-cudnn9-devel@sha256:3d614dfd422b7e43647491cbf07d6acc516c032fc49c594a94afdebd52552fb9 -- \
+  bash -lc 'set -euo pipefail; if ! { git clone https://github.com/qualitycoding/sing-vst.git /work/sing-vst && cd /work/sing-vst && git checkout "$EXPECTED_COMMIT" && test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"; }; then echo "failed: 2 clone/EXPECTED_COMMIT" >&2; exit 1; fi; if ! { python3 -m pip install uv==0.13.1 && uv venv --python 3.12 --python-preference only-managed /work/orchestrator && uv pip install --python /work/orchestrator/bin/python huggingface_hub==2.8.0; }; then echo "failed: 4 environment" >&2; exit 1; fi; exec /work/orchestrator/bin/python tools/hf_jobs_runner.py run'
+```
+The local recording directory is synced to the owner's private `jobs-artifacts` bucket and mounted read-only; `<root>` is
+`/output`, `raw/` is `/input`, and all other D-035 run-relative paths persist under that root. The owner retrieves outputs
+only after terminal status with `hf buckets sync "hf://buckets/${HF_NAMESPACE}/singvst-${VOICE}/" ./hf-output`
+(C-072, C-074). `upload-run<RUN>.tar` contains numbers, JSON, XML, environment text and logs only; `out-run<RUN>.tar`
+contains owner-local renders and voice packages and is never committed to GitHub. The launch and sync commands carry no
+secret values. Runner logs redact any environment value whose name contains `TOKEN`, `SECRET`, `PASSWORD` or `KEY`, and
+never print `os.environ` wholesale.
+
+**Runner subcommands and canary.** `run` executes the full pipeline; `canary` executes only environment, CUDA, build,
+small-tensor and durable-write checks under `/output/canary/<JOB_ID>/`, never the voice run root; and
+`report --job-id <24-hex> [--job-id <24-hex> …]` runs on the owner's machine, calls `inspect_job` for each ID, verifies
+its `singvst_voice`/`singvst_run` labels against the issued configuration, and prints the exact G-004 `budget-job:` lines
+without printing credentials. It also calls `list_jobs` with both labels and requires the supplied unique ID set to equal
+all server Jobs for this issue, so a killed or otherwise file-less Job cannot be omitted. A full RUN starts only after a `t4-medium` canary has
+completed, its `canary.json` has been synced back, its terminal `budget-job:` line has refreshed the remaining-budget
+launch values above, and the owner/implementer has verified Python 3.12, torch 2.7.1+cu128,
+CUDA availability and arch support, GPU name/VRAM, RAM ≥10 GiB, root-filesystem disk, `nvcc`, `cmake`, `g++`, a successful
+`singvst-render` build and `--check-voice`, `ffmpeg`, a small CUDA operation, and a durable write/readback. The canary does not prove
+training duration or quality. Its launch repeats the exact command, voice/RUN labels and mounts above, changing only the
+canary timeout/self-stop values and the final subcommand from `run` to `canary`. It is reported as its own billed Job and
+cannot be silently repeated for free (R-128, R-133).
+
+**Resources, stage codes and failures.** Before heavy training the runner prints GPU name and VRAM, RAM, and free space on
+the root filesystem (`/`, not merely the bucket mount). RAM <10 GiB or free disk below D-035's formula
+`3 × size(raw/) + 8 GiB` stops with an `owner: 4 …` line before training; 100-GB flavour capacity is not assumed to equal
+free space (R-129). The non-notebook numeric codes are: 1 consent/config; 2 clone/EXPECTED_COMMIT; 3 resume/params;
+4 environment/CUDA/toolchain/resources; 5 RVC assets; 6 preflight tests; 7 split; 8 prepare; 9 RVC preprocess/f0/features;
+10 rvc-files; 11 train; 12 export; 13 render-bin; 14 pack; 15 evaluate; 16 T-P20; 17 finalise/upload;
+80 provider identity/inspect/accounting; 81 output mount/durable write; 82 timeout/self-stop; 83 canary. Recognisable
+`owner: <code> <message>` lines support `owner-fixed: <code>` (`params` retains its existing meaning). Unexpected
+exceptions print `failed: <code> <first line of error>`. A terminal provider failure with no runner line is reported as
+`failed: 80 <status/message>`, a missing durable artifact as `failed: 81 …`, and provider timeout as `failed: 82 …`.
+`budget: no checkpoint` retains the existing `budget-exhausted` meaning. Re-issue limits and pin rules are unchanged.
+
+**Durable state and safe resume.** Every run writes `params.json`, stage markers, `state/commits.json`, `out/budget.json`,
+`<root>/budget-voice.json`, and a RUN-cumulative `<root>/run<RUN>/hf-jobs.json` directly to the `:rw` bucket. The last
+file covers every same-RUN Job, including the canary, and has
+`{"run", "jobs": [{"id", "expected_commit", "params_sha256", "status", "billable_secs", "timeout_secs",
+"billed_hours", "resumable", "failure_code"}]}`; each Job also gets an immutable early manifest under
+`run<RUN>/jobs/<JOB_ID>.json` and an atomically replaced heartbeat. These are observations, not proof of terminal status:
+the currently finalising Job can still say `RUNNING`, and the owner's later terminal report supersedes its provisional
+status/duration. All JSON writes use temp-file + `os.replace` + fsync; logs, budget and manifests flush at least every
+five minutes, after every stage and in every handled `finally`. Bucket `COMPLETED` status alone is not output evidence:
+finalisation reads back every expected upload member, writes `final-hashes.json` with
+`{"algorithm": "sha256", "members": {<relative member path>: <digest>}}` for exactly every other regular-file upload
+member including `hf-jobs.json` (never itself), then creates `upload-run<RUN>.tar` with that manifest as a member. It separately creates
+`out-run<RUN>.tar` and one `<archive>.sha256` sidecar per archive; neither sidecar enters the upload tar or Git. The owner
+verifies archive sidecars, manifest coverage and member hashes again after `hf buckets sync` (R-125).
+`RESUME=False` requires no existing run root or prior Job manifest; if either exists the runner stops with `owner: 3`
+instead of deleting or restarting. `RESUME=True` requires a readable prior manifest for the same voice/RUN/platform and a
+matching `params.json`, validates the marker/budget chain and checkpoint guard, and records the prior Job ID as
+`restored_from`. Missing, ambiguous or mismatched state stops with `owner: 3`; it never silently starts from scratch
+(R-130). A new commit on a `failed:` re-issue is allowed under the existing pin rule, while voice/RUN and `params.json`
+stay fixed.
+
+**Live budget inside a Job.** At start, before every stage, at every five-minute heartbeat and in finalisation the runner
+uses the secret token for `list_jobs(labels={"singvst_voice": VOICE})` and `inspect_job` on its own `HF_JOB_ID`; no token
+or full response is logged. Every listed Job must belong to the expected owner and carry that voice label. Any other
+nonterminal Job for the voice stops this runner with `owner: 80 …`, preventing concurrent overspend. For each unique Job,
+accounted seconds follow D-035: zero before `started_at`, otherwise capped server-side `durations.total_secs`; a missing
+started duration uses that Job's full timeout. `server_hf_hours` sums those per-Job rounded hours, including the current
+Job and any not-yet-ledgered canary. The current voice total is
+`PRIOR_VOICE_GPU_HOURS + KILLED_HOURS + max(PRIOR_HF_JOB_HOURS, server_hf_hours)`, so the current Job is never added
+twice and the ledger remains a floor. Failure to obtain a complete labelled list or the current duration stops before
+heavy training with `owner: 80 …`. After a successful baseline, a transient later list/inspect failure uses the cached
+terminal-Job total plus the current Job's full timeout, never a lower last-seen duration. The train timeout and DR-13
+budget stop use `BUDGET_HOURS - 1 h - that voice total`, preserving the one-hour export/evaluation/T-P20 reserve.
+Stage-based `gpu_hours`, `session_hours`, `stage_hours` and `budget-voice.json runs[RUN]` keep their D-035 formulas and
+S-017 consistency checks, but are never substituted for provider-billed time. Provider time can exceed stage time by
+image, mount, install, build and idle time; both are shown at G-001. The refreshed launch timeout and these live checks
+make even a killed or unreported-duration Job count within A-015 (R-122, R-123).
+
+**Owner reporting and outputs.** The HF Jobs `<hours>` response is exactly the G-004 `budget-job:` format, generated by
+`report`, never `hours-used:` or a `state.tar` line. Jobs are listed oldest first and must be terminal. With no Job the
+response is `budget-job: none`. The runner's final success requires all existing D-035 outputs plus `hf-jobs.json` and
+`final-hashes.json`; the implementer checks the upload hash, all existing action-2a equalities, unique job IDs, statuses,
+per-job rounding, cumulative ledger totals and the owner-supplied report. `upload-run<RUN>.tar` remains the only training
+artifact committed from HF Jobs; renders, recordings and packages never enter Git. `raise-budget-to:` changes the same
+A-015/D-035 constant and the remaining-budget calculation, then re-issues the same RUN with validated resume.
 
 ## Decision rules (if → then)
 
