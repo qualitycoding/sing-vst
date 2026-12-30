@@ -88,3 +88,4 @@ clone`, `cmake -S . -B build …` and `cmake --build build --config Release --pa
 checked by `cmake/Dependencies.cmake`. Outputs: `build/plugin/SingVst_artefacts/Release/VST3/Sing VST.vst3` (copy the whole
 bundle to a folder your DAW scans for VST3 plug-ins), `build/plugin/SingVst_artefacts/Release/Standalone/`, and
 `build/cli/singvst-render` (`.exe` on Windows; `build/cli/Release/` with the Visual Studio generator).
+
