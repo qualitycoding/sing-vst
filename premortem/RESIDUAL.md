@@ -77,3 +77,12 @@ stage-based notebook metrics are not relabelled as billed time (D-035, D-045, R-
 - The planner ran no paid Job and makes no GPU training/duration claim. The implementing session must run the non-frozen
   dry runs and the billed canary before a full RUN, then show both stage and billed hours at G-001. See
   premortem/round-8.md and premortem/coldread-pass-16.md.
+
+
+## D. Amendment 04 — `curl` pre-check and fresh RUN 4 on `hf_jobs` (no change to D-040)
+Amendment 04 is a narrow runner-packaging and gate-transition correction after `curl` failed inside `setup_tiger`
+(`failed: 17`, exit 1) on RUN 3 with 0 `failed:` left. It adds no new risk ID: failure stories converge on **R-128**
+(toolchain/canary coverage — High, remains `open` until RUN 4 canary and full run pass with `curl` asserted) and **R-130**
+(partial-state resume — High, mitigated non-destructively by opening fresh `run4` root rather than reusing or deleting
+`run3` partial files). Shared budget accounting stays on R-122's rule with cumulative ledger `hf_jobs = total = 0.6501` h
+after `run3.5` (vs 20 h cap). Planner ran no paid Job; `t4-small` full training duration and quality remain UNVERIFIED.

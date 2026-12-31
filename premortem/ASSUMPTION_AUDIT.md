@@ -32,7 +32,7 @@ Verdicts (counted from the tables below): **confirmed** 25 · **falsified** 4 ·
 | D-008 | TIGER's files fill the four guide roles. | C-036 spike tiger-guide; pack stage run for real with stand-ins (S-016) | confirmed | — |
 | D-010 | JUCE's PositionInfo gives ppq/bpm/isPlaying each block. | T-055, T-057 | confirmed | — |
 | D-012 | The prior noise is RVC's only random draw, so `rnd` alone makes the converter deterministic (C-003). | ../rvc infer/module/models.py SineGen.forward calls torch.randn_like | **falsified** (handled in S-013; contract text corrected by D-043; residual sound risk R-118) | L-20261030T234148Z-rvc-has-two-noise-sources, K-20261024T151050Z-rvc-sinegen-noise, D-043 |
-| D-012 | 48k RVC synth hop is 480 from upsample rates 10,6,2,2,2 (C-048). | configs/v2/48k.json [12,10,2,2] | **falsified** in detail (product 480 holds) | L-20261030T234151Z-claim-detail-not-cross-checked-with-config, K-20261030T234152Z-c-048-rvc-48k-upsample-rates |
+| D-012 | 48k RVC synth hop is 480 from upsample rates 10,6,2,2,2 (C-048). | configs/v2/48k.json [12,10,2,2] | **falsified** in detail (product 480 holds) | L-20261030T234151Z-claim-detail-not-cross-checked-with-config, K-20261024T151050Z-c-048-rvc-48k-upsample-rates |
 | D-013 | Limits 5000 notes / 900 s before any engine runs. | T-069, T-070 | confirmed | — |
 | D-016 | Colab/Kaggle sessions last ≤ 12 h with unpublished limits (C-017, C-019). | C-017 corroborated; C-019 single-source | unverifiable (owner's platform) | R-002, R-008 |
 | D-017 | Resemblyzer/Whisper APIs as named; procedure computable. | S-015 dry run with stand-ins of the real names (C-058, C-059); real models only in the notebook | confirmed (API names); values → G-001 | T-P20 |
@@ -82,3 +82,16 @@ against C-072…C-076 and premortem/round-8.md. Separate addendum verdicts: **co
 | D-045 | Server durations and terminal reports can account for Jobs with no final runner file. | unverifiable on a live failed Job, although huggingface_hub 2.8.0 exposes the required server field and the synthetic rounding cases pass. | R-122, R-123 |
 | D-045 | Durable manifests make resume safe and prevent silent from-scratch double spend. | unverifiable until the non-frozen runner dry run and owner resume; no Kaggle `state.tar` rule is reused. | R-130, R-132 |
 | G-004/T-P22 | Generated claim/knowledge and cross-reference checks cover the amendment. | unverifiable on `gen` alone for impl-owned references, as in Amendment 02; must be rechecked after merge. | R-131 |
+
+
+## Amendment 04 re-audit (2026-12-31 UTC; S-017 HF Jobs toolchain delta only)
+Addendum only; historical verdicts and S-000…S-016 are unchanged. Checked against research/spikes/hf-jobs-amendment-04/output.txt
+and owner Job evidence. Addendum verdicts: **confirmed** 2 · **falsified** 2 · **unverifiable** 1.
+
+| Item | Premise checked | Evidence and verdict | Correction / risk link |
+|---|---|---|---|
+| D-045 | Canary tool/resource checks cover every external binary the full run invokes before training. | **falsified**: canary and pre-check omitted `curl`, which `setup_tiger` runs only in the full `run` path; base image lacks it (`curl: command not found`, rc 127). | D-046 §1; R-128; L-20261231T204500Z-canary-tool-list-missed-full-run-cli |
+| D-045 | A full-run Job failing during setup leaves state compatible with a later `RESUME=False` or `RESUME=True` relaunch on the same RUN. | **falsified**: `check_resume_and_register` and `setup_run_dirs_and_env_files` ran before `setup_tiger` and `start_session`, writing `params.json` and `jobs/*.json` without `out/budget.json`; spike reproduced `owner: 3` for both `RESUME` values. | D-046 §3 (fresh RUN 4 root, no bucket deletion); R-130 |
+| D-045 / C-075 | The pinned image lacks `curl` (like `git`) and its default T4 flavour can pass toolchain/CUDA/build checks. | **confirmed**: `curl` absence proven by rc 127 log; `t4-small` canary `6b368470…` passed every other resource/tool/CUDA/build check with `sm_75` present (C-075 pin unchanged). | Wrapper apt install of `git ca-certificates ffmpeg curl`; R-128 |
+| D-045 / A-015 | Billed HF time of superseded-run Jobs can still be accounted exactly through `budget-job:` replay without touching the 20 h cap. | **confirmed** by spike integer math: 316 s → `0.1000` h, 230 s → `0.0667` h; cumulative `hf_jobs = total` becomes `0.6501` h from `0.4834`. | D-046 §2; ledger `run3.5`; R-122 (existing accounting rule) |
+| D-046 | `t4-small` full-run training, export and duration complete within the remaining budget once `curl` is installed. | **unverifiable** until RUN 4 canary and full run execute; no new duration or quality claim is made. | C-075/C-076 evidence limits; G-004 canary-first and G-001 |
