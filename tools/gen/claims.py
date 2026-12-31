@@ -221,6 +221,30 @@ claim("C-070", "With uv 0.13.1 the notebook's commands work as written: `uv venv
 claim("C-071", "Every pin of plan/ENVIRONMENT.md, ci.yml and the notebook install cells exists in its registry on 2026-10-30 (65 lookups: PyPI JSON API, the PyTorch cu128 and cpu indexes with cp312 Linux wheels, GitHub tags resolving to the pinned commits, release assets, the Hugging Face revision).",
       "software", True, [S("research/spikes/pin-check/output.txt", "spike pin-check", "whole file", 1, "2026-10-30")],
       "verified", ["D-041", "D-019", "D-035"], ["subject:pins", "tech:python"], "pins as listed in the spike", kstamp="20261030T233300Z")
+claim("C-072", "Hugging Face Jobs forwards a locally available HF_TOKEN with `--secrets HF_TOKEN`; local directory mounts sync to the owner's private jobs-artifacts bucket and are read-only by default, while :rw output mounts can be synced back; the default timeout is 30 minutes, HF_JOB_TIMEOUT includes image pull and volume mounts, and attempts include the first run. huggingface_hub 2.8.0 exposes started_at, scheduling/running/total durations, inspect_job and exact label-filtered list_jobs; capped total_secs is a conservative started-job accounting bound, whereas running_secs alone omits Starting.",
+      "software", True, [S("research/spikes/hf-jobs-amendment-03/output.txt", "spike hf-jobs-amendment-03", "SOURCE CHECKS and INSTALLED INTERFACE CHECK", 1, "2026-12-31"),
+                         S("https://huggingface.co/docs/hub/jobs-configuration", "Hugging Face Jobs configuration", "Environment variables and Secrets; Volumes; Timeout; Retries", 1, "2026-12-31")],
+      "verified", ["D-045", "G-004", "R-123", "R-127"], ["subject:huggingface-jobs", "tech:huggingface-jobs", "domain:hosted-gpu"], "huggingface_hub 2.8.0", kstamp="20261230T210000Z")
+
+claim("C-073", "Hugging Face Jobs is billed per minute only while Starting or Running. At planning time t4-small/t4-medium/l4x1 cost $0.40/$0.60/$0.80 per hour and provide respectively 15 GB RAM + 50 GB disk, 30 GB + 100 GB, and 30 GB + 400 GB; `hf jobs hardware` reports live price and availability. Zero credit balance stops paid compute when automatic recharge is off.",
+      "operational", True, [S("research/spikes/hf-jobs-amendment-03/output.txt", "spike hf-jobs-amendment-03", "SOURCE CHECKS: jobs-pricing and billing", 1, "2026-12-31"),
+                           S("https://huggingface.co/docs/hub/jobs-pricing", "Hugging Face Jobs pricing and billing", "Pricing; hardware table; manage billing", 1, "2026-12-31"),
+                           S("https://huggingface.co/docs/hub/billing", "Hugging Face billing", "What happens if I run out of credits?", 1, "2026-12-31")],
+      "verified", ["D-035", "D-045", "R-122", "R-124"], ["subject:huggingface-jobs-billing", "tech:huggingface-jobs", "domain:hosted-gpu"], "2026-12-31", kstamp="20261230T210100Z")
+
+claim("C-074", "Hugging Face Storage Buckets are mutable, non-versioned object stores. `hf buckets create NAME --private` and `hf buckets settings NAME --private` control visibility, and `hf buckets sync` retrieves a bucket/prefix; therefore terminal Job status alone does not prove that expected output files survived or were retrieved.",
+      "software", True, [S("research/spikes/hf-jobs-amendment-03/output.txt", "spike hf-jobs-amendment-03", "SOURCE CHECKS: storage-buckets; CLI buckets sync", 1, "2026-12-31"),
+                         S("https://huggingface.co/docs/hub/storage-buckets", "Hugging Face Storage Buckets", "Buckets vs Repositories; Creating a Bucket", 1, "2026-12-31")],
+      "verified", ["D-045", "R-125"], ["subject:huggingface-storage-buckets", "tech:huggingface-jobs", "domain:hosted-gpu"], "huggingface_hub 2.8.0", kstamp="20261230T210200Z")
+
+claim("C-075", "Docker Hub's authoritative tag API records pytorch/pytorch:2.7.1-cuda12.8-cudnn9-devel at digest sha256:3d614dfd422b7e43647491cbf07d6acc516c032fc49c594a94afdebd52552fb9 for linux/amd64, full size 9,356,828,177 bytes. Registry existence does not verify nvcc/cmake/CUDA execution or HF GPU compatibility.",
+      "software", True, [S("research/spikes/hf-jobs-amendment-03/output.txt", "spike hf-jobs-amendment-03", "IMAGE REGISTRY CHECK", 1, "2026-12-31"),
+                         S("https://hub.docker.com/v2/repositories/pytorch/pytorch/tags/2.7.1-cuda12.8-cudnn9-devel", "Docker Hub PyTorch image tag API", "digest, images, full_size, last_updated", 1, "2026-12-31")],
+      "verified", ["D-045", "plan/ENVIRONMENT.md", "R-128"], ["subject:pytorch-docker-image", "tech:pytorch", "tech:cuda"], "PyTorch 2.7.1 CUDA 12.8 development image", kstamp="20261230T210300Z")
+
+claim("C-076", "Owner evidence on 2026-12-30: HF CPU smoke Job 6b35614196fdc27e8a61095a downloaded all 24 pinned RVC pretrained files (2.40 GB in 16.5 s). Explicit `hf auth login --token` with the original fine-grained access token showed job.write=True, whereas browser OAuth had produced a credential without Jobs write permission. This does not verify GPU training or duration.",
+      "operational", True, [S("research/spikes/hf-jobs-amendment-03/output.txt", "spike hf-jobs-amendment-03 (owner-reported smoke/auth evidence)", "OWNER EVIDENCE ALREADY RECORDED ON impl", 1, "2026-12-31")],
+      "verified", ["D-045", "R-126", "R-133"], ["subject:huggingface-jobs-authentication", "tech:huggingface-jobs", "domain:hosted-gpu"], "huggingface_hub 2.8.0; owner smoke 2026-12-30", kstamp="20261230T210400Z")
 
 cl = ROOT / "research" / "claims.json"
 cl.write_text(json.dumps([{k: v for k, v in c.items() if k not in ("tags", "applies_to_version", "kstamp")} for c in C], indent=1) + "\n")
