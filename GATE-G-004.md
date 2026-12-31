@@ -1,87 +1,192 @@
-# GATE G-004 — your hosted-GPU training run (RUN 2, Kaggle)
+# GATE G-004 — your hosted-GPU training run (RUN 3, HF Jobs)
 
-Raised 2026-12-29T22:14:22Z by S-017 on a `failed:` re-issue for **Kaggle, RUN 2** after the owner's response reporting that Version 5 was cancelled by the backend after 182.5 s (exit code 137) during the `pretrained` model download (recorded verbatim with `hours-used: none` and two `no-gpu` lines in `GATE-G-004.run2.2.md`; this is **2 of 3** `failed:` re-issues for RUN 2 — **one `failed:` re-issue remains**). Earlier RUN 2 history: opened via `switch-platform: kaggle` (`GATE-G-004.run1.3.md`), then `run2.1` (`GATE-G-004.run2.1.md`). RUN 2 stays a fresh experiment folder on Kaggle. Because the low-memory Xet/worker settings alone did not prevent exit 137 (kills clustered at ~182–193 s while large directories filled `/tmp`), the notebook at this pin moves the Python venv (`py312`), local build/cache dir (`local`), RVC repo/assets (`rvc`) and all `TMPDIR`/uv/pip/Hugging Face caches off `/tmp` onto `/kaggle/working` and prints `df -h` around asset downloads.
+Raised 2026-12-31 by S-017 after your `switch-platform: hf_jobs` response to the open Kaggle RUN 2 issue (`run2.2`). Your response is recorded verbatim in `## Response` of `GATE-G-004.run2.3.md` (`switch-platform: hf_jobs`, `hours-used: none`, one `no-gpu` line — Kaggle batch Version 6 printed no `hours:` line, no version printed `seq`, and no later Kaggle batch version ran). Ledger issue `run2.3` has been committed first in `results/myvoice/ledger.json` with `switch_to: "hf_jobs"`, `platform_hours: 0.0` and `hf_jobs: 0.0`. This is a new RUN on the target platform: **RUN 3**, `PLATFORM_EXPECTED` = `hf_jobs`, with a **fresh 0-of-3 `failed:` allowance (3 left)**. Switching your own consented workload to another provider is an owner-directed platform switch, not a circumvention of Kaggle's block.
 
-Everything on Kaggle for this voice must stay **Private**: the dataset, the notebook, and every version's output. Never click *Publish* or change visibility to Public (R-021, A-011). Recordings, renders and voice packages never go into the repository (A-011, T-062).
+**Canary-first and UNVERIFIED items:** HF's CPU smoke test proved only that the 24 pinned RVC weight files download on HF Jobs. GPU availability, CUDA compatibility, the `singvst-render` build on this image, full training and training duration remain **UNVERIFIED** until the billed GPU canary and full run complete (C-076, D-045). **The full RUN 3 training Job must not be launched until a `t4-medium` canary has finished `COMPLETED`, its `canary.json` has been synced back and checked, and its terminal `budget-job:` line has refreshed the full-launch timeout values.**
 
-## 1. Import the pinned notebook into Kaggle
-- Open your Kaggle notebook list → **New Notebook** (or an existing blank one) → **File → Import notebook → GitHub** (the GitHub import URL field).
-- Paste this commit-pinned notebook URL:
-  `https://github.com/qualitycoding/sing-vst/blob/ee7e077434ceb5263bdb2ed178e5484458e1c830/notebooks/train_voice_kaggle.ipynb`
-- The commit is **`ee7e077434ceb5263bdb2ed178e5484458e1c830`**. Cell (4a) clones `sing-vst` at this exact commit and stops if it differs. Importing from this URL gives you the fixed `dl_pretrained` cell (one `--include` per `hf download` call, low-memory download settings) and cell (3) placing the venv, build directory, RVC assets and temp/package caches under `/kaggle/working` instead of `/tmp`. Do **not** keep running in your previously imported notebook tab — that copy still has the old code; import fresh from the URL above.
-- Keep the notebook's title whatever you like, and make sure its **visibility is Private** before saving.
+## Privacy, secrets and cost guardrails (read first)
+- Keep **every** Hugging Face bucket, repository and artifact **Private**: `jobs-artifacts` (where `-v ./recordings:/input:ro` syncs your local recordings before mounting them read-only in the Job) and `DrBoots/singvst-myvoice` (the `:rw` output mount). Never make any HF repository, bucket, Job artifact or package public (R-021, R-125, R-127).
+- Your recordings, singing renders and voice packages are **never** uploaded to this GitHub repository (A-011, T-062). `upload-run3.tar` holds numbers, JSON, XML and logs only; `out-run3.tar` (renders/voice packages) **stays on your own computer** for G-001 listening — never attach or commit it.
+- `HF_TOKEN` goes into Jobs **only** through `--secrets HF_TOKEN` in the launch command. Never put it in `hf-job.env`, a `-v` mount, a `--env` value, a URL, git config or a log (and never paste it to me).
+- Log in on your own machine with a token, **never browser OAuth**: `hf auth login --token "$HF_TOKEN"` (or `python -m huggingface_hub.cli.hf auth login --token "$HF_TOKEN"` if `hf` is not on PATH) using your original fine-grained token that already passed `auth type: access_token`, `has job.write: True`. Plain `hf auth login` without `--token` starts browser OAuth and saves an `oauth-...` token that gets 403 on `POST /api/jobs`. Check with `hf auth list` that the active token is an access token (lesson L-20261230T195419Z).
+- **Spend cap:** top up a small prepaid HF credit balance (~$10 is enough for the canary and initial GPU hours at $0.60/h on `t4-medium`), confirm **auto-recharge is OFF** (so billing stops hard at $0 credit instead of charging your card repeatedly), and check your HF Credits card expiry date.
+- Guide voicebank: TIGER DiffSinger v102 is for **personal, non-commercial use only** (G-005, C-037) and is never committed or redistributed.
 
-## 2. Attach your recordings dataset
-- The notebook reads recordings from **`/kaggle/input/singvst-myvoice/`** (`VOICE` = `myvoice` in cell (3)).
-- You need your **Private** Kaggle dataset `singvst-myvoice` holding your 14 recordings as `.wav` or `.flac` **directly in the dataset root** (no subfolders). All files must be one singer's own/consented voice. At least 10 files; after the ~10% by-file split, the held-out file(s) must total **at least 30 s** and training files **at least 10 minutes** measured on the raw files (pauses are cut later).
-- In the notebook editor's right panel click **+ Add Input / Add Data → Your Datasets** and attach **`singvst-myvoice`** so `/kaggle/input/singvst-myvoice/` exists in the run. (Attach **only** this dataset for this run: do **not** attach outputs of the earlier cancelled RUN 2 versions — they stopped before saving a `state.tar`.)
+## 1. Prepare your local folder and variables
+Run the launch steps from a working directory on your own computer (for example `mkdir -p ~/singvst-hf && cd ~/singvst-hf`). Keep this separate from any git clone used later for `report`.
 
-## 3. Notebook settings
-- **Accelerator:** **GPU T4** (Kaggle phone verification is now done — thank you for completing it).
-- **Internet:** **On** (needed for git clone, package installs and Hugging Face downloads; requires the phone verification you enabled).
-- **Privacy:** **Private**. Do not publish the notebook or the dataset.
+1. Put your recordings as **flat `.wav` or `.flac` files directly inside `./recordings/`** (no subfolders): the same 14 consented recordings used in the private Kaggle dataset `singvst-myvoice` (download them from your private Kaggle dataset or use your original local copies). Requirements checked before training: **at least 10 files**, and after the ~10% by-file split the held-out file(s) total **≥ 30 s** and training files **≥ 10 minutes** measured on raw audio. `./recordings` is mounted read-only at `/input` (`./recordings:/input:ro`).
+2. Export the shell variables used by the exact launch commands (keep these exported in the same terminal for canary and full run):
+   ```bash
+   export HF_NAMESPACE="DrBoots"
+   export VOICE="myvoice"
+   export RUN="3"
+   ```
+   `EXPECTED_COMMIT` inside the Job comes from `hf-job.env` (`fa5c24fd2270ddeab70f60c0e8f3538906140d5a` — an `impl` branch commit that contains both the D-045 runner and the updated voice ledger). The Job clones `sing-vst`, checks out exactly this 40-hex commit and verifies `git rev-parse HEAD` matches it.
+3. Confirm flavour availability (`t4-medium` = 8 vCPU, 30 GB RAM, 16 GB VRAM, 100 GB disk, $0.60/h at planning time):
+   ```bash
+   hf jobs hardware
+   ```
+   Stick to the default `t4-medium` in the issued command. Alternatives `t4-small` or `l4x1` are only for a corrected/re-issued configuration after checking availability.
 
-## 4. Edit two cells only
-**Cell (2) consent.** Set `CONSENT_CONFIRMED = True` and `ATTESTATION` to exactly:
+## 2. Create the private output bucket
+Run exactly:
+```bash
+hf buckets create "$HF_NAMESPACE/singvst-$VOICE" --private
+hf buckets settings "$HF_NAMESPACE/singvst-$VOICE" --private
+```
+(An already-exists message from `create` is harmless.) Also confirm the automatically created **`jobs-artifacts` bucket is Private** in your HF bucket settings — it receives the local `./recordings` sync.
 
-> I confirm these recordings are my own voice, or are used with the singer's consent, and that this use is within the platform's terms.
+## 3. Write `./hf-job.env` (owner-local, never committed)
+Save this exact 17-key file as `./hf-job.env` in the working directory from section 1. It contains **no token** and **no recording path**; the runner rejects unknown keys, a different attestation, `PLATFORM_EXPECTED` other than `hf_jobs`, or invalid values with `owner: 1`. Keep every value below unchanged for the whole of RUN 3 except the two timeout lines as instructed in sections 4 and 5.
 
-**Cell (2a) parameters.** Enter exactly these values:
+```text
+CONSENT_CONFIRMED=True
+ATTESTATION='I confirm these recordings are my own voice, or are used with the singer's consent, and that this use is within Hugging Face's terms.'
+VOICE=myvoice
+RUN=3
+EXPECTED_COMMIT=fa5c24fd2270ddeab70f60c0e8f3538906140d5a
+RESUME=False
+PLATFORM_EXPECTED=hf_jobs
+PRIOR_VOICE_GPU_HOURS=0.0
+PRIOR_HF_JOB_HOURS=0.0
+KILLED_HOURS=0.0
+PRUNE=
+DEREVERB=False
+EPOCHS=200
+SPEAKER_ID=0
+GUIDE=tiger
+JOB_TIMEOUT_SECONDS=36000
+SELF_STOP_SECONDS=32400
+```
 
-| Name | Value for RUN 2 (this issue) |
-|---|---|
-| `VOICE` | `myvoice` |
-| `RUN` | `2` |
-| `EXPECTED_COMMIT` | `ee7e077434ceb5263bdb2ed178e5484458e1c830` |
-| `RESUME` | `False` (keep False — none of the earlier cancelled RUN 2 versions produced a `state.tar`) |
-| `PLATFORM_EXPECTED` | `"kaggle"` |
-| `PRUNE` | `""` |
-| `PRIOR_VOICE_GPU_HOURS` | `0.0` (ledger total 0.0 minus ledger Kaggle 0.0) |
-| `KILLED_HOURS` | `0.0` (the two versions reported since the last gate — Versions 4 and 5 — were `no-gpu`, adding 0.0 unlogged hours) |
-| `DEREVERB` | `False` (see question 2) |
-| `EPOCHS` | `200` (a multiple of 10) |
-| `SPEAKER_ID` | `0` |
-| `GUIDE` | `"tiger"` (your G-005 answer; personal non-commercial use only, C-037) |
+The ledger's current figure for HF Jobs (`hf_jobs`) is **0.0 h** (ledger `total` is also **0.0 h**), so `PRIOR_VOICE_GPU_HOURS = ledger total − ledger hf_jobs = 0.0` and `PRIOR_HF_JOB_HOURS = 0.0`. `KILLED_HOURS` must stay `0.0` on HF Jobs: every killed, cancelled or errored HF Job is accounted through its `budget-job:` line, not `KILLED_HOURS`. The whole voice budget is **20 GPU hours** (`BUDGET_HOURS = 20`, A-015); `DEREVERB=False`, `EPOCHS=200`, `SPEAKER_ID=0`, `GUIDE=tiger` and `VOICE=myvoice` are fixed for RUN 3. Keep `PRUNE` empty (it is Kaggle-only).
 
-The ledger's current figure for Kaggle is **0.0 GPU hours** (Colab is also recorded at 0.0 h). The whole voice budget is **20 GPU hours** (A-015); each session stops itself at about **9.5 hours** elapsed so Kaggle's session limit never cuts it mid-save, and training reserves 1 hour for export and evaluation.
+## 4. Mandatory GPU canary FIRST (on `t4-medium`, RUN 3 labels)
+The canary runs only environment/CUDA/toolchain/build/CUDA-op/durable-write checks and writes **only** under `/output/canary/<JOB_ID>/` on the bucket — it never touches the voice run root `/output/run3/` and proves neither training duration nor quality.
 
-## 5. Run and resume
-Run with **Save & Run All** (the Commit / Save & Run All button — this runs in the background on Kaggle's servers with no browser idle timeout; it does **not** make the notebook public because the notebook itself is Private). You can close your browser while it runs.
+1. Set the **canary** timeouts in **both** places (the runner stops with `owner: 4` if the Job's `HF_JOB_TIMEOUT` from `--timeout` does not equal `JOB_TIMEOUT_SECONDS` from `hf-job.env`):
+   - In `./hf-job.env`, change the last two lines to:
+     ```text
+     JOB_TIMEOUT_SECONDS=3600
+     SELF_STOP_SECONDS=1800
+     ```
+   - In the shell (same terminal that runs `hf jobs run`):
+     ```bash
+     export JOB_TIMEOUT_SECONDS=3600
+     export SELF_STOP_SECONDS=1800
+     ```
+   (With 0.0 h effective spent, the D-045 canary formulas `min(3600, floor((20 − spent)*3600))` and `min(1800, timeout − 60)` give 3600 and 1800.)
+2. Launch the canary with this exact command (from the working directory containing `hf-job.env` and `./recordings`):
+   ```bash
+hf jobs run --detach --attempts 1 --flavor t4-medium \
+  --timeout "${JOB_TIMEOUT_SECONDS}s" \
+  --label "singvst_voice=${VOICE}" --label "singvst_run=${RUN}" \
+  --env-file ./hf-job.env --secrets HF_TOKEN \
+  -v ./recordings:/input:ro \
+  -v "hf://buckets/${HF_NAMESPACE}/singvst-${VOICE}:/output:rw" \
+  pytorch/pytorch:2.7.1-cuda12.8-cudnn9-devel@sha256:3d614dfd422b7e43647491cbf07d6acc516c032fc49c594a94afdebd52552fb9 -- \
+  bash -lc 'set -euo pipefail; if ! { git clone https://github.com/qualitycoding/sing-vst.git /work/sing-vst && cd /work/sing-vst && git checkout "$EXPECTED_COMMIT" && test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"; }; then echo "failed: 2 clone/EXPECTED_COMMIT" >&2; exit 1; fi; if ! { python3 -m pip install uv==0.13.1 && uv venv --python 3.12 --python-preference only-managed /work/orchestrator && uv pip install --python /work/orchestrator/bin/python huggingface_hub==2.8.0; }; then echo "failed: 4 environment" >&2; exit 1; fi; exec /work/orchestrator/bin/python tools/hf_jobs_runner.py canary'
+   ```
+   Note the end of the command: `--attempts 1`, `--timeout "${JOB_TIMEOUT_SECONDS}s"`, `--env-file ./hf-job.env --secrets HF_TOKEN`, both mounts, the digest-pinned image and final subcommand `canary` (its `JOB_TIMEOUT_SECONDS` is 3600 s = 1 h; the timeout clock includes image pull and mounts).
+3. `hf jobs run` prints the new **24-hex Job ID** (and Job URL). Record it as `CANARY_JOB_ID`. **Wait until the canary Job reaches a terminal status** (`COMPLETED`, or an error/cancelled status). Do not launch the full run while it is nonterminal — a second nonterminal Job for this voice triggers `owner: 80`.
+4. Once terminal, sync the bucket down to your computer and inspect the canary record:
+   ```bash
+   hf buckets sync "hf://buckets/${HF_NAMESPACE}/singvst-${VOICE}/" ./hf-output
+   ```
+   Check `./hf-output/canary/<CANARY_JOB_ID>/canary.json` and `write-probe.json` exist. In `canary.json` verify:
+   - `"passed": true` and `"durable_write_ok": true`
+   - `"python"` starts with `"3.12."` and `"torch"` starts with `"2.7.1"`
+   - `"cuda_op_ok": true`, `"render_bin_build_ok": true` and `"check_voice_last_line"` starts with `ok `
+   - `"ram_gib" >= 10`, plus recorded `gpu_name`, `gpu_vram_gib` (T4 ≈ 15–16 GiB), `arch_list`, `root_free_gib` and `tools` (`nvcc`, `cmake`, `g++`, `ffmpeg`).
+   If the canary did **not** complete or `canary.json` is missing/`"passed": false`: **do not run section 5**. Go to section 7, run `report` for the canary Job ID, and reply to this gate with the applicable `failed: <code> ...` (for example `failed: 83 ...` or `failed: 80 ...` if no runner failure line appeared) or `owner-fixed: <code>` response plus its `budget-job:` line(s).
+5. Get the canary's verified terminal `budget-job:` line (this also confirms it is terminal and on your account — section 7 has the one-time local setup):
+   `.venv-report/bin/python tools/hf_jobs_runner.py report --job-id <CANARY_JOB_ID> --voice myvoice --run 3`
 
-If a version stops with `start a new session` (its 9.5-hour self-stop) or is killed by Kaggle:
-1. In a **new version**, attach the output of the **newest** version of this voice that contains a `state.tar` via **+ Add Input → Your Work** (pick its output that has `state.tar`; attach **only one** output with a `state.tar` — attaching two stops cell (3)). A version that stopped in cells (3)–(4) also carries a restored `state.tar` you can attach.
-2. Set **`RESUME = True`** (True exactly when an earlier Kaggle version of this voice has a `state.tar` in its attached output; False for RUN 2 version 1).
-3. Add the run time of every version you report as `killed` to `KILLED_HOURS` — per version `(h·3600 + m·60 + s) / 3600` rounded **up** to 4 decimals (e.g. 1h 23m 45s → `(3600+1380+45)/3600` rounded up), or `12.0` for `killed ?` — and run with **Save & Run All**.
-Keep `VOICE`, `RUN = 2`, `DEREVERB`, `EPOCHS`, `SPEAKER_ID` and `GUIDE` unchanged within RUN 2 (`params.json` on restored state is checked).
+   It prints one line like `budget-job: <24hex> COMPLETED <billable_secs> 3600` (or with status `ERROR`/`CANCELED`/`DELETED`, or `unavailable` for `billable_secs`).
 
-If a version ends with an `owner:` line printed, fix what it says and answer `owner-fixed:` below. If a version ends with `failed: <cell> ...` printed (or a traceback ending without `failed:`), report the failure under `failed:` below.
+## 5. Refresh full-launch timeouts (no re-answer needed) and launch RUN 3
+Per D-045, refresh the full-launch timeouts from effective spent = ledger `total` (0.0) plus billed hours of any unledgered same-voice Jobs (the canary, plus any other Job already launched for this voice since the ledger figure) — **without re-answering or changing this gate**. Run this with the canary's `billable_secs` (use its timeout if `unavailable`) and `timeout_secs` from step 4.5:
+```bash
+python3 - <<'PY'
+import math
+billable_secs = 0      # <-- replace with <billable_secs> from the canary budget-job line (or timeout_secs if 'unavailable')
+timeout_secs = 3600    # <-- canary timeout_secs from the line
+minutes = math.ceil(billable_secs / 60)
+units = math.ceil(round((minutes / 60) * 10**4, 6))   # ceil4 hours in 10^-4 units
+effective_spent = units / 10000.0                     # + any other unledgered same-voice billed hours
+rem_s = int(math.floor((20 - effective_spent) * 3600))
+job_timeout = min(36000, rem_s)
+self_stop = min(32400, job_timeout - 3600)
+print("JOB_TIMEOUT_SECONDS =", job_timeout, "SELF_STOP_SECONDS =", self_stop)
+assert job_timeout >= 7200 and self_stop > 0, "budget-exhausted: report budget-exhausted + budget-job lines instead"
+PY
+```
+(For any canary under 10 billed hours this still evaluates to `JOB_TIMEOUT_SECONDS = 36000`, `SELF_STOP_SECONDS = 32400`.) Then:
+1. Put those two printed values into the last two lines of `./hf-job.env` and export the identical values in the same shell:
+   ```bash
+   export JOB_TIMEOUT_SECONDS=<printed JOB_TIMEOUT_SECONDS>
+   export SELF_STOP_SECONDS=<printed SELF_STOP_SECONDS>
+   ```
+2. Launch the full RUN 3 training Job with this exact command:
+   ```bash
+hf jobs run --detach --attempts 1 --flavor t4-medium \
+  --timeout "${JOB_TIMEOUT_SECONDS}s" \
+  --label "singvst_voice=${VOICE}" --label "singvst_run=${RUN}" \
+  --env-file ./hf-job.env --secrets HF_TOKEN \
+  -v ./recordings:/input:ro \
+  -v "hf://buckets/${HF_NAMESPACE}/singvst-${VOICE}:/output:rw" \
+  pytorch/pytorch:2.7.1-cuda12.8-cudnn9-devel@sha256:3d614dfd422b7e43647491cbf07d6acc516c032fc49c594a94afdebd52552fb9 -- \
+  bash -lc 'set -euo pipefail; if ! { git clone https://github.com/qualitycoding/sing-vst.git /work/sing-vst && cd /work/sing-vst && git checkout "$EXPECTED_COMMIT" && test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"; }; then echo "failed: 2 clone/EXPECTED_COMMIT" >&2; exit 1; fi; if ! { python3 -m pip install uv==0.13.1 && uv venv --python 3.12 --python-preference only-managed /work/orchestrator && uv pip install --python /work/orchestrator/bin/python huggingface_hub==2.8.0; }; then echo "failed: 4 environment" >&2; exit 1; fi; exec /work/orchestrator/bin/python tools/hf_jobs_runner.py run'
+   ```
+   Record the full run's 24-hex Job ID. It trains, exports ONNX, packs, runs the held-out evaluation and T-P20, then writes to the private bucket root: `upload-run3.tar`, `upload-run3.tar.sha256`, `out-run3.tar`, `out-run3.tar.sha256`, and RUN state/manifests (`run3/hf-jobs.json`, `run3/jobs/<JOB_ID>.json`, `budget-voice.json` on the root, `final-hashes.json` inside the upload archive).
+   - If a Job stops with `owner: <code> <message>`, fix only what that condition requires (or report it). Do **not** change `VOICE`, `RUN`, `DEREVERB`, `EPOCHS`, `SPEAKER_ID`, `GUIDE` or `PLATFORM_EXPECTED` within RUN 3 (`params.json` enforces this).
+   - If you launch any further Job for RUN 3, keep the exact `singvst_voice=myvoice` and `singvst_run=3` labels and mounts and pass every Job ID you launched for this issue to `report` — `report` cross-checks your supplied IDs against `list_jobs` for both labels and rejects a missing or extra ID.
 
-## 6. Hours reporting for every Kaggle response (`<hours>` below)
-Whenever you answer this gate (including `stop` with hours), give Kaggle hours — never figures from memory:
-- Write `hours-used: <p>` where `<p>` is the `<p>` of the **last `hours: platform <p> voice <v>` line above the newest `seq <n> state.tar` line** among this issue's versions — never from a version you report as `killed` — or write `hours-used: none` when no version of this issue printed a `seq` line.
-- Plus **one line per Kaggle version you ran since this gate was issued, oldest first** (the Versions panel lists newest first, so read it bottom-up), of the form:
-  - `seq <n> state.tar <sha256>` — for a version that printed a `seq` line (its last `seq` line),
-  - `no-gpu` — for a version that printed no `hours:` line (stopped in cells (1)–(4)),
-  - `killed <run time as the Versions panel shows it, e.g. 1h 23m 45s>` — for any other version, or `killed ?` when the panel shows no run time.
+## 6. Retrieve and verify the finished archives
+Only **after** the full-run Job is terminal, run:
+```bash
+hf buckets sync "hf://buckets/${HF_NAMESPACE}/singvst-${VOICE}/" ./hf-output
+(cd ./hf-output && sha256sum -c upload-run3.tar.sha256 && sha256sum -c out-run3.tar.sha256)
+```
+Verify locally that `upload-run3.tar` contains `final-hashes.json` and `hf-jobs.json`, and that every digest in `final-hashes.json` `members` matches its extracted member and covers every other regular file in the tar. **Never put `out-run3.tar` or `out-run3.tar.sha256` in the GitHub repo** — keep `out-run3.tar` on your computer for G-001.
 
-## 7. Hand over a finished run (version reaches cell 17)
-Cell (17) writes **`upload-run2.tar`** in `/kaggle/working` (shown under the finished version's **Output** pane — download it from there; it holds numbers and logs only, no audio) and prints a `sha256sum` line. Attach `upload-run2.tar` and paste its `sha256sum` line. The singing renders stay on Kaggle inside `out-run2.tar` in that version's output — download `out-run2.tar` to your own computer for listening later at G-001; never upload renders to the repo.
+## 7. Local `report` setup and the HF Jobs `<hours>` format
+On HF Jobs, `<hours>` is **never `hours-used:`**. It is the exact `budget-job:` output of the runner's `report` subcommand — one line per terminal Job launched for this issue (canary **included**), oldest first:
+`budget-job: <24-hex JOB_ID> <COMPLETED|ERROR|CANCELED|DELETED> <billable_secs|unavailable> <timeout_secs>`
+(or exactly `budget-job: none` only if no Job for this issue ran at all, which is not the case once you run the canary). `report` computes `billable_secs` itself from HF's API (`0` before start, otherwise `min(durations.total_secs, timeout_secs)`; `unavailable` charges full timeout), checks terminal status, labels, owner and the full set of Jobs carrying `singvst_voice=myvoice` and `singvst_run=3`, and never prints credentials. Do not type `budget-job:` lines from memory.
+
+One-time local setup for `report` (in a separate directory from `./hf-job.env`; uses `uv`, or `python3 -m venv .venv-report && .venv-report/bin/pip install huggingface_hub==2.8.0` instead if you do not have `uv`):
+```bash
+git clone https://github.com/qualitycoding/sing-vst.git sing-vst-report
+cd sing-vst-report
+git checkout fa5c24fd2270ddeab70f60c0e8f3538906140d5a
+uv venv --python 3.12 .venv-report
+uv pip install --python .venv-report/bin/python huggingface_hub==2.8.0
+```
+Run `report` from that `sing-vst-report` directory (so its ledger path `results/myvoice/ledger.json` is present); `report` uses your stored `--token` login and does not let shell `HF_TOKEN` override it:
+- After the canary only (section 4 step 5):
+  `.venv-report/bin/python tools/hf_jobs_runner.py report --job-id <CANARY_JOB_ID> --voice myvoice --run 3`
+- For your **final gate response** (or any `failed:`/`owner-fixed:`/`budget-exhausted`/`switch-platform:` response), pass **every** Job ID you launched for this RUN 3 issue, e.g. canary plus full run:
+  `.venv-report/bin/python tools/hf_jobs_runner.py report --job-id <CANARY_JOB_ID> --job-id <FULL_RUN_JOB_ID> --voice myvoice --run 3`
+  (Add one more `--job-id <ID>` for each additional Job you launched under RUN 3.) If `report` prints `report error: ...` and exits 3, read the message (e.g. a Job is not terminal yet, or an ID is missing/extra), fix that and run it again — do not hand-write lines.
 
 ## Questions
-1. Are the recordings your own voice or used with the singer's consent, and is this use within Kaggle's platform terms? (Only answer `consent: yes` if yes to both.)
-2. De-reverb: use the audio-separator model (licence unstated, C-043) or supply dry recordings (D-025)? The value above is **no de-reverb** (`DEREVERB = False`), using dry recordings. Changing it from the issued value asks for a corrected response or re-run once.
-3. This issue is pinned to **Kaggle**. To switch back to Colab, answer `switch-platform: colab` with `<hours>` for Kaggle (section 6) — Colab's earlier terms flag should be resolved by you on Colab before switching back; do not open a second Google account.
+1. Are the recordings your own voice, or used with the singer's consent, and is this use within **Hugging Face's** terms? (Only answer `consent: yes` if yes to both.)
+2. De-reverb: use the audio-separator model (licence unstated, C-043) or supply dry recordings (D-025)? This issue's value is **no de-reverb** (`DEREVERB=False`), using dry recordings. Changing it asks for a corrected response or re-run once.
+3. This issue is pinned to **`hf_jobs`**. To switch to Colab or Kaggle instead, answer `switch-platform: colab` or `switch-platform: kaggle` with `<hours>` for HF Jobs (`budget-job:` lines for all RUN 3 Jobs run so far, from `report`). Colab's earlier terms flag must be resolved by you on Colab first; never open a second Google account.
 
 ## Allowed responses
-- `consent: yes, visibility: private, voice: myvoice, platform: kaggle, dereverb: no, epochs: 200` + `<hours>` (section 6) + the `sha256sum` line + the attached `upload-run2.tar`. Without `consent: yes` and `visibility: private` the response is `stop`. If `voice`, `dereverb` or `epochs` differ from this issue's values (or `training.json` `epochs_requested` differs from `EPOCHS`), I ask once for a corrected response or a re-run.
-- `owner-fixed: <cell from the owner: line, or params>` + `<hours>` — you fixed what the `owner:` line said; I re-issue keeping this `RUN` and its parameters.
-- `prune: <exp>` + `<hours>` — after the unreadable-checkpoint `owner:` line.
-- `budget-exhausted` + `<hours>` — when cell (17) printed `budget: no checkpoint` (no snapshot reached budget; no upload exists).
-- `switch-platform: colab` + `<hours>` — the other platform; `<hours>` reports Kaggle (the platform being left, per section 6).
-- `failed: <cell number> <error text>` + `<hours>` — I fix the notebook and re-issue (at most three `failed:` re-issues per RUN; RUN 1's count is separate).
+`<hours>` below means the `budget-job:` lines produced by `report` in section 7 (oldest first, every Job launched for this RUN 3 issue including the canary).
+
+- `consent: yes, visibility: private, voice: myvoice, platform: hf_jobs, dereverb: no, epochs: 200` + `<hours>` + the `sha256sum` line for `upload-run3.tar` + **the attached `upload-run3.tar`**. Without `consent: yes` and `visibility: private` the response is treated as `stop`. If `voice`, `dereverb` or `epochs` (or `training.json` `epochs_requested` vs `EPOCHS=200`) differ from this issue, I ask once for a corrected response or re-run. If I cannot find the attachment by filename, I will ask you to upload `upload-run3.tar` via GitHub's web interface (*Add file → Upload files*) to a new branch `upload-myvoice-run3-<n>` (`n` = 1, then 2). **Attach only `upload-run3.tar` — never `out-run3.tar` or audio.**
+- `owner-fixed: <D-045 numeric code from the owner: line, or params>` + `<hours>` — you fixed what `owner: <code> <message>` reported (or `params` for "parameters changed within run"); I re-issue keeping RUN 3's fixed parameters. At most two `owner-fixed:` re-issues per RUN, then `BLOCKED.md` (`prune:` is Kaggle-only and not offered here).
+- `budget-exhausted` + `<hours>` — when the runner printed `budget: no checkpoint` (no loadable checkpoint within budget; no upload archive).
+- `switch-platform: colab|kaggle` + `<hours>` — switch provider in a new RUN; `<hours>` reports the HF Jobs Jobs being left (`budget-job:` lines).
+- `failed: <D-045 numeric stage code> <error text>` + `<hours>` — for a runner `failed: <code> ...` line, or `failed: 80 <status/message>` for a terminal provider failure with no runner line, `failed: 81 ...` for a missing durable artifact, or `failed: 82 ...` for provider timeout. Numeric codes: 1 consent/config; 2 clone/EXPECTED_COMMIT; 3 resume/params; 4 env/CUDA/toolchain/resources; 5 RVC assets; 6 preflight; 7 split; 8 prepare; 9 rvc-preprocess/f0/features; 10 rvc-files; 11 train; 12 export; 13 render-bin; 14 pack; 15 evaluate; 16 T-P20; 17 finalise/upload; 80 provider identity/inspect/accounting; 81 output mount/durable write; 82 timeout/self-stop; 83 canary. This is a fresh allowance for RUN 3: **0 of 3 `failed:` re-issues used (3 left)**; a `failed:` re-issue keeps `RUN = 3` and may pin a fixed `impl` commit.
 - `stop`, optionally + `<hours>`.
 
-Responses starting with a listed keyword but missing a required part are asked for again (at most twice, then `BLOCKED.md`) without changing state; any other text is treated as `stop`.
+Responses starting with a listed keyword but missing a required part are asked for again (at most twice, then `BLOCKED.md`) without changing state; any other text is treated as `stop`. I update and commit `results/myvoice/ledger.json` after every response before acting on it.
 
 ## Response
 (awaiting the owner's answer; it is copied here verbatim before the implementer acts on it)
