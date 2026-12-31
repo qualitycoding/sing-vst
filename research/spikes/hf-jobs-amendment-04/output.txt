@@ -1,0 +1,21 @@
+SOURCE: https://raw.githubusercontent.com/qualitycoding/sing-vst/d505f47d40035dab28399e1d282ee9697e55e7b0/tools/hf_jobs_runner.py
+runner sha256: 5527c4b329265024e155e9ac11ea9b880af88835b9c5a42858cf18b09cac683c bytes: 78193
+  cp: coreutils (same essential dpkg package as df, proven present by executed df); used by archived()
+  curl: ABSENT in pinned base image: owner log `bash: line 1: curl: command not found`, rc 127 in setup_tiger; NOT in check_toolchain_and_gpu tools and NOT in canary tools
+  df: coreutils: `df -h /tmp` executed and printed Filesystem overlay line in full Job log immediately before curl failure
+  git: ABSENT in base image (canary run3.1) -> wrapper apt bootstrap installs it; full Job 6b3686c5 passed clone, pin check and clone_rvc (verified in log progression)
+  grep: ran in build_training_venv (`grep -vE`) which completed before resource_check/curl (proven by subsequent `evaluation libraries ok` and resource log lines)
+  nvidia-smi: driver-provided; check_toolchain_and_gpu nvidia-smi query-field checks and setup_run_dirs_and_env_files nvidia-smi call completed before curl
+  python: uv-managed 3.12 and venv python both ran through build_training_venv and preflight_checks (`evaluation libraries ok`)
+  sha256sum: coreutils (same essential dpkg package as df/cp, proven present by executed df); used by archived() and finalise_upload
+  uv: installed/run by wrapper and build_training_venv; completed before preflight
+post-failure run3: False -> owner: 3 RESUME is False but run already has run state or a prior Job manifest
+post-failure run3: True -> owner: 3 prior out/budget.json is missing; refusing to resume with broken budget chain
+fresh run4 root RESUME=False -> RESUME=False OK (clean start)
+billing run3.5 canary: 316 s -> 6 min -> 1000 units = 0.1000 h
+billing run3.5 full:   230 s -> 4 min -> 667 units = 0.0667 h
+cumulative ledger hf_jobs/total: 6501 units = 0.6501 h (PRIOR_HF_JOB_HOURS=0.6501, PRIOR_VOICE_GPU_HOURS=0.0)
+RUN 4 canary timeouts: JOB_TIMEOUT_SECONDS=3600 SELF_STOP_SECONDS=1800
+RUN 4 illustrative full timeouts (after 0.05 h canary): 36000/32400
+wrapper canary: bash -n OK; dry wrapper preflight exec OK (curl present here -> rc 0, tail: CLONE_AND_canary_UNCHANGED)
+wrapper run: bash -n OK; dry wrapper preflight exec OK (curl present here -> rc 0, tail: CLONE_AND_run_UNCHANGED)
