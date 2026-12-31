@@ -1537,7 +1537,7 @@
  },
  {
   "id": "C-056",
-  "claim": "Ubuntu 24.04 images ship only the C, C.utf8 and POSIX locales; after `localedef -i de_DE -f UTF-8 de_DE.UTF-8` (root) or `sudo locale-gen de_DE.UTF-8`, setlocale(LC_ALL, \"de_DE.UTF-8\") succeeds with decimal point ',' — which T-034 requires.",
+  "claim": "Ubuntu 24.04 images ship only the C, C.utf8 and POSIX locales; after `localedef -i de_DE -f UTF-8 de_DE.UTF-8` (root) or `sudo locale-gen de_DE.UTF-8`, setlocale(LC_ALL, \"de_DE.UTF-8\") succeeds with decimal point ',' \u2014 which T-034 requires.",
   "kind": "software",
   "load_bearing": true,
   "sources": [
@@ -1613,7 +1613,7 @@
  },
  {
   "id": "C-059",
-  "claim": "openai-whisper 20250625: `whisper.load_model(name)`; `model.transcribe(audio, temperature=..., language=...)` where temperature defaults to the fallback tuple (0.0, 0.2, …, 1.0) and a file path is decoded by `load_audio` (ffmpeg) at 16 kHz.",
+  "claim": "openai-whisper 20250625: `whisper.load_model(name)`; `model.transcribe(audio, temperature=..., language=...)` where temperature defaults to the fallback tuple (0.0, 0.2, \u2026, 1.0) and a file path is decoded by `load_audio` (ffmpeg) at 16 kHz.",
   "kind": "software",
   "load_bearing": true,
   "sources": [
@@ -1663,7 +1663,7 @@
  },
  {
   "id": "C-061",
-  "claim": "RVC 81eed5e train.py resumes from the newest D_*/G_* checkpoint in the experiment directory and restarts at the saved epoch; if loading raises, it silently starts at epoch 1 from the pretrained models (logging \"已加载生成器预训练模型\"); at total_epoch it writes the final weights <name>.pth and exits with os._exit(0).",
+  "claim": "RVC 81eed5e train.py resumes from the newest D_*/G_* checkpoint in the experiment directory and restarts at the saved epoch; if loading raises, it silently starts at epoch 1 from the pretrained models (logging \"\u5df2\u52a0\u8f7d\u751f\u6210\u5668\u9884\u8bad\u7ec3\u6a21\u578b\"); at total_epoch it writes the final weights <name>.pth and exits with os._exit(0).",
   "kind": "software",
   "load_bearing": true,
   "sources": [
@@ -1790,7 +1790,7 @@
  },
  {
   "id": "C-066",
-  "claim": "audio-separator 0.47.0 (PyPI wheel sha256 756f3b62…) exports Separator(model_file_dir, output_dir, output_format='WAV', output_single_stem, …), load_model(model_filename) and separate(audio_file_path, custom_output_names); custom_output_names keys are stem names matched case-insensitively and give <name>.<format> in output_dir; the de-reverb model's stems are noreverb/reverb; it requires numpy>=2 while RVC 81eed5e's cu128 file pins numpy<2, so the two cannot be resolved into one environment (uv pip compile: no solution), but audio-separator resolves on its own with torch 2.7.1.",
+  "claim": "audio-separator 0.47.0 (PyPI wheel sha256 756f3b62\u2026) exports Separator(model_file_dir, output_dir, output_format='WAV', output_single_stem, \u2026), load_model(model_filename) and separate(audio_file_path, custom_output_names); custom_output_names keys are stem names matched case-insensitively and give <name>.<format> in output_dir; the de-reverb model's stems are noreverb/reverb; it requires numpy>=2 while RVC 81eed5e's cu128 file pins numpy<2, so the two cannot be resolved into one environment (uv pip compile: no solution), but audio-separator resolves on its own with torch 2.7.1.",
   "kind": "software",
   "load_bearing": true,
   "sources": [
