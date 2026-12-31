@@ -13,11 +13,13 @@ Raised 2026-12-31 by S-017 after your `switch-platform: hf_jobs` response to the
 - Guide voicebank: TIGER DiffSinger v102 is for **personal, non-commercial use only** (G-005, C-037) and is never committed or redistributed.
 
 ## 1. Prepare your local folder and variables
-Run the launch steps from a working directory on your own computer (for example `mkdir -p ~/singvst-hf && cd ~/singvst-hf`). Keep this separate from any git clone used later for `report`.
+Run the launch steps from a working directory on your own computer (your machine is **Windows with Git Bash (MSYS/UCRT64)** and native Windows Python, using `/d/singvst-hf` i.e. `D:\singvst-hf`). Keep this separate from any git clone used later for `report`.
+   **Windows Git Bash rule (MSYS path conversion):** Git Bash rewrites arguments like `-v ./recordings:/input:ro` for native Windows programs into broken Windows path lists (`./recordings;C:\Program Files\Git\input;ro`, which HF rejects with `Missing mount path in volume spec ...;...;ro`). Export `MSYS_NO_PATHCONV=1` in the **same terminal before every `hf jobs run`** (it is exported in the block below — re-export it if you open a new terminal window, or prefix a single command with `MSYS_NO_PATHCONV=1`). This affects only local launching: inside the HF Job the container is Linux, so `/input`, `/output` and `/work` stay unchanged. On Windows PowerShell there is no MSYS conversion (`$env:JOB_TIMEOUT_SECONDS="3600"` syntax; line continuations with backtick `` ` `` or one line). Use `python` (not `python3`, which may not exist on Windows) for local Python commands; `python -m huggingface_hub.cli.hf` is equivalent to `hf` if `hf` is not on PATH — `MSYS_NO_PATHCONV=1` still applies.
 
 1. Put your recordings as **flat `.wav` or `.flac` files directly inside `./recordings/`** (no subfolders): the same 14 consented recordings used in the private Kaggle dataset `singvst-myvoice` (download them from your private Kaggle dataset or use your original local copies). Requirements checked before training: **at least 10 files**, and after the ~10% by-file split the held-out file(s) total **≥ 30 s** and training files **≥ 10 minutes** measured on raw audio. `./recordings` is mounted read-only at `/input` (`./recordings:/input:ro`).
 2. Export the shell variables used by the exact launch commands (keep these exported in the same terminal for canary and full run):
    ```bash
+   export MSYS_NO_PATHCONV=1
    export HF_NAMESPACE="DrBoots"
    export VOICE="myvoice"
    export RUN="3"
@@ -77,7 +79,7 @@ The canary runs only environment/CUDA/toolchain/build/CUDA-op/durable-write chec
      export SELF_STOP_SECONDS=1800
      ```
    (With 0.0 h effective spent, the D-045 canary formulas `min(3600, floor((20 − spent)*3600))` and `min(1800, timeout − 60)` give 3600 and 1800.)
-2. Launch the canary with this exact command (from the working directory containing `hf-job.env` and `./recordings`):
+2. Launch the canary with this exact command (from the working directory containing `hf-job.env` and `./recordings`; make sure `MSYS_NO_PATHCONV=1` is exported in this terminal first — or prefix the command with `MSYS_NO_PATHCONV=1`):
    ```bash
 hf jobs run --detach --attempts 1 --flavor t4-medium \
   --timeout "${JOB_TIMEOUT_SECONDS}s" \
@@ -101,14 +103,14 @@ hf jobs run --detach --attempts 1 --flavor t4-medium \
    - `"ram_gib" >= 10`, plus recorded `gpu_name`, `gpu_vram_gib` (T4 ≈ 15–16 GiB), `arch_list`, `root_free_gib` and `tools` (`nvcc`, `cmake`, `g++`, `ffmpeg`).
    If the canary did **not** complete or `canary.json` is missing/`"passed": false`: **do not run section 5**. Go to section 7, run `report` for the canary Job ID, and reply to this gate with the applicable `failed: <code> ...` (for example `failed: 83 ...` or `failed: 80 ...` if no runner failure line appeared) or `owner-fixed: <code>` response plus its `budget-job:` line(s).
 5. Get the canary's verified terminal `budget-job:` line (this also confirms it is terminal and on your account — section 7 has the one-time local setup):
-   `.venv-report/bin/python tools/hf_jobs_runner.py report --job-id <CANARY_JOB_ID> --voice myvoice --run 3`
+   `.venv-report/Scripts/python.exe tools/hf_jobs_runner.py report --job-id <CANARY_JOB_ID> --voice myvoice --run 3`
 
    It prints one line like `budget-job: <24hex> COMPLETED <billable_secs> 3600` (or with status `ERROR`/`CANCELED`/`DELETED`, or `unavailable` for `billable_secs`).
 
 ## 5. Refresh full-launch timeouts (no re-answer needed) and launch RUN 3
 Per D-045, refresh the full-launch timeouts from effective spent = ledger `total` (0.0) plus billed hours of any unledgered same-voice Jobs (the canary, plus any other Job already launched for this voice since the ledger figure) — **without re-answering or changing this gate**. Run this with the canary's `billable_secs` (use its timeout if `unavailable`) and `timeout_secs` from step 4.5:
 ```bash
-python3 - <<'PY'
+python - <<'PY'
 import math
 billable_secs = 0      # <-- replace with <billable_secs> from the canary budget-job line (or timeout_secs if 'unavailable')
 timeout_secs = 3600    # <-- canary timeout_secs from the line
@@ -128,7 +130,7 @@ PY
    export JOB_TIMEOUT_SECONDS=<printed JOB_TIMEOUT_SECONDS>
    export SELF_STOP_SECONDS=<printed SELF_STOP_SECONDS>
    ```
-2. Launch the full RUN 3 training Job with this exact command:
+2. Launch the full RUN 3 training Job with this exact command (in a terminal where `MSYS_NO_PATHCONV=1` and the `HF_NAMESPACE`/`VOICE`/`RUN`/timeout variables are exported — or prefix with `MSYS_NO_PATHCONV=1`):
    ```bash
 hf jobs run --detach --attempts 1 --flavor t4-medium \
   --timeout "${JOB_TIMEOUT_SECONDS}s" \
@@ -156,19 +158,19 @@ On HF Jobs, `<hours>` is **never `hours-used:`**. It is the exact `budget-job:` 
 `budget-job: <24-hex JOB_ID> <COMPLETED|ERROR|CANCELED|DELETED> <billable_secs|unavailable> <timeout_secs>`
 (or exactly `budget-job: none` only if no Job for this issue ran at all, which is not the case once you run the canary). `report` computes `billable_secs` itself from HF's API (`0` before start, otherwise `min(durations.total_secs, timeout_secs)`; `unavailable` charges full timeout), checks terminal status, labels, owner and the full set of Jobs carrying `singvst_voice=myvoice` and `singvst_run=3`, and never prints credentials. Do not type `budget-job:` lines from memory.
 
-One-time local setup for `report` (in a separate directory from `./hf-job.env`; uses `uv`, or `python3 -m venv .venv-report && .venv-report/bin/pip install huggingface_hub==2.8.0` instead if you do not have `uv`):
+One-time local setup for `report` — Windows Git Bash paths shown (`.venv-report/Scripts/python.exe`); on macOS/Linux substitute `.venv-report/bin/python` and `python3` (in a separate directory from `./hf-job.env`; uses `uv`, or `python -m venv .venv-report && .venv-report/Scripts/python.exe -m pip install huggingface_hub==2.8.0` instead if you do not have `uv`). `report` only calls the HF API in pure Python (no container mounts), so `MSYS_NO_PATHCONV=1` is not required for `report` itself:
 ```bash
 git clone https://github.com/qualitycoding/sing-vst.git sing-vst-report
 cd sing-vst-report
 git checkout fa5c24fd2270ddeab70f60c0e8f3538906140d5a
 uv venv --python 3.12 .venv-report
-uv pip install --python .venv-report/bin/python huggingface_hub==2.8.0
+uv pip install --python .venv-report/Scripts/python.exe huggingface_hub==2.8.0
 ```
 Run `report` from that `sing-vst-report` directory (so its ledger path `results/myvoice/ledger.json` is present); `report` uses your stored `--token` login and does not let shell `HF_TOKEN` override it:
 - After the canary only (section 4 step 5):
-  `.venv-report/bin/python tools/hf_jobs_runner.py report --job-id <CANARY_JOB_ID> --voice myvoice --run 3`
+  `.venv-report/Scripts/python.exe tools/hf_jobs_runner.py report --job-id <CANARY_JOB_ID> --voice myvoice --run 3`
 - For your **final gate response** (or any `failed:`/`owner-fixed:`/`budget-exhausted`/`switch-platform:` response), pass **every** Job ID you launched for this RUN 3 issue, e.g. canary plus full run:
-  `.venv-report/bin/python tools/hf_jobs_runner.py report --job-id <CANARY_JOB_ID> --job-id <FULL_RUN_JOB_ID> --voice myvoice --run 3`
+  `.venv-report/Scripts/python.exe tools/hf_jobs_runner.py report --job-id <CANARY_JOB_ID> --job-id <FULL_RUN_JOB_ID> --voice myvoice --run 3`
   (Add one more `--job-id <ID>` for each additional Job you launched under RUN 3.) If `report` prints `report error: ...` and exits 3, read the message (e.g. a Job is not terminal yet, or an ID is missing/extra), fix that and run it again — do not hand-write lines.
 
 ## Questions
