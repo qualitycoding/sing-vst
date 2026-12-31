@@ -191,7 +191,7 @@ Run `report` from that `sing-vst-report` directory (so its ledger path `results/
 - `failed: <D-045 numeric stage code> <error text>` + `<hours>` — for a runner `failed: <code> ...` line, or `failed: 80 <status/message>` for a terminal provider failure with no runner line, `failed: 81 ...` for a missing durable artifact, or `failed: 82 ...` for provider timeout. Numeric codes: 1 consent/config; 2 clone/EXPECTED_COMMIT; 3 resume/params; 4 env/CUDA/toolchain/resources; 5 RVC assets; 6 preflight; 7 split; 8 prepare; 9 rvc-preprocess/f0/features; 10 rvc-files; 11 train; 12 export; 13 render-bin; 14 pack; 15 evaluate; 16 T-P20; 17 finalise/upload; 80 provider identity/inspect/accounting; 81 output mount/durable write; 82 timeout/self-stop; 83 canary. RUN 3 `failed:` allowance is **3 of 3 used (0 left)** — submitting `failed:` now results in `BLOCKED.md` under the three-per-RUN limit (do not use it as a retry or to report a non-code hiccup; use `owner-fixed:` only after a real `owner:` line you fixed).
 - `stop`, optionally + `<hours>`.
 
-Responses starting with a listed keyword but missing a required part are asked for again (at most twice, then `BLOCKED.md`) without changing state; any other text is `stop`. I update and commit `results/myvoice/ledger.json` after every response before acting on it.
+Responses starting with a listed keyword but missing a required part are asked for again (at most twice, then `BLOCKED.md`) without changing state; any other text is treated as `stop`. I update and commit `results/myvoice/ledger.json` after every response before acting on it.
 
 ## Response
 owner-fixed: 4
