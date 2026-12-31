@@ -502,7 +502,7 @@ def set_hf_issue_record(ledger: dict[str, Any] | None, record: dict[str, Any], a
         old = issues[replaced_index]
         if old.get("platform") != "hf_jobs":
             raise ValueError(f"{key} is not an hf_jobs record")
-        old_jobs = {j["id"] for j in old.get("jobs", [])} if False else {j["id"]: j for j in old.get("jobs", [])}
+        old_jobs = {j["id"]: j for j in old.get("jobs", [])}
         new_jobs = {j["id"]: j for j in record.get("jobs", [])}
         for jid, oj in old_jobs.items():
             if jid not in new_jobs:
