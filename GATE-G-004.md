@@ -1,19 +1,19 @@
 # GATE G-004 — your hosted-GPU training run (RUN 3, HF Jobs)
 
-Raised 2026-12-31T14:11Z by S-017 on a `failed:` re-issue for **RUN 3 (`hf_jobs`)** after your response reporting that Job `6b36602996fdc27e8a63dd18` failed to start its container on `t4-medium` (recorded verbatim with `budget-job: 6b36602996fdc27e8a63dd18 ERROR 174 3600` in `GATE-G-004.run3.3.md`; earlier RUN 3 issues are archived as `GATE-G-004.run3.1.md` and `GATE-G-004.run3.2.md`). Root cause is **provider-side container startup on the HF host node**: `runc create` failed in `createContainer hook #4` with `fork/exec /proc/self/exe: cannot allocate memory` (`scheduling_secs: 171`, `running_secs: 3`, `total_secs: 174`). Our wrapper and runner never executed — this is not a code or recording problem. Ledger issue `run3.3` has been committed first in `results/myvoice/ledger.json` (174 s → 3 billed minutes → `0.05 h`; ledger `hf_jobs` and `total` are now `0.1667`).
+Raised 2026-12-31T16:29Z by S-017 on an `owner-fixed: 4` re-issue for **RUN 3 (`hf_jobs`)** after your response reporting the `owner: 4` stop of canary Job `6b366dba96fdc27e8a63ea59` on `l4x1` (recorded verbatim with `budget-job: 6b366dba96fdc27e8a63ea59 COMPLETED 1136 3600` in `GATE-G-004.run3.4.md`; earlier RUN 3 issues are archived as `GATE-G-004.run3.1.md`–`GATE-G-004.run3.3.md`). Root cause: on `l4x1` (compute capability `sm_89`), the pinned image's `torch 2.7.1+cu128` wheel reports `torch.cuda.get_arch_list()` = `['sm_75', 'sm_80', 'sm_86', 'sm_90', 'sm_100', 'sm_120', 'compute_120']` — `sm_89` is not in the prebuilt wheel's arch list, and the runner's R-044/D-045 check requires an exact match before training (`owner: 4 … choose a T4 or newer`, exit 0 hence HF `COMPLETED` status with `passed:false`). The owner fixed the stated condition by choosing a T4 flavour: `t4-small` (compute capability `sm_75`, which IS in `arch_list`). Per `owner-fixed:` rules, `EXPECTED_COMMIT` and RUN 3 fixed parameters are **unchanged**. Ledger issue `run3.4` has been committed first in `results/myvoice/ledger.json` (1136 s → 19 billed minutes → `0.3167 h`; ledger `hf_jobs` and `total` are now `0.4834`).
 
-**`failed:` allowance is now EXHAUSTED: 3 of 3 `failed:` re-issues used (0 left).** This re-issue was allowed because the pre-archival count was 2 (< 3). **Any further response starting `failed:` on RUN 3 after this gate goes straight to `BLOCKED.md`.** Non-`failed:` routes still exist: a runner `owner: <code> <message>` stop supports a genuine `owner-fixed: <code>` response (at most 2 per RUN, keeping pin/params), and `switch-platform:` or `stop` remain available. Never label a non-`owner:` failure as `owner-fixed:`.
+**Budget/allowance state:** `failed:` allowance remains **EXHAUSTED: 3 of 3 used (0 left)** — any response starting `failed:` on RUN 3 goes straight to `BLOCKED.md`. This re-issue used your first `owner-fixed:` response: `owner-fixed:` re-issues are now **1 of 2 used (1 left)** (allowed here because the pre-archival archived count was 0 < 2). Never label a non-`owner:` failure as `owner-fixed:`; if a non-`owner:` failure occurs, contact me with logs and `report` output first rather than sending `failed:`. `switch-platform:` and `stop` also remain available.
 
-**Flavour change (`t4-medium` → `l4x1`), per your instruction and D-045's flavour rule:** you ran `hf jobs hardware` and confirmed `l4x1` is `available` (8 vCPU, 30 GB RAM, 400 GB disk, 1x L4 24 GB VRAM, **$0.80/h** vs $0.60/h — moving off the T4 node pool where the host OOM occurred; 24 GB VRAM still meets the ≥14 GiB batch-8 rule). Per D-045 a flavour change keeps the **same timeout, accounting and canary requirements**, so **both canary and full run on this issue use `--flavor l4x1`**, and the `l4x1` canary must pass before full launch. `params.json` does not contain flavour, so `RUN=3`, `RESUME=False` and parameter identity are unchanged. `check_toolchain_and_gpu` verifies the L4's compute capability (`sm_89`) against torch `arch_list` — an unsupported GPU stops with `owner: 4` (not `failed:`). Wrapper keeps the `git`/`ffmpeg` `apt-get` bootstrap and the pip-seeded orchestrator venv (`hf_jobs_runner.py` unchanged). **Replace `./hf-job.env` with the new 17-line block in section 3** (`EXPECTED_COMMIT` and `PRIOR_HF_JOB_HOURS` changed).
+**Flavour change (`l4x1` → `t4-small`), per D-045's flavour rule:** `t4-small` is explicitly named in D-045 (15 GB RAM ≥ 10 GiB runner minimum, 50 GB disk, same 16 GB T4 GPU / `sm_75`, **$0.40/h** vs $0.80/h on `l4x1` — cheaper and half the host-RAM footprint of `t4-medium`, avoiding both the `l4x1` `sm_89` wheel mismatch and the `t4-medium` 30 GB-RAM pool). Per D-045 a flavour change keeps the **same timeout, accounting and canary requirements**, so **both canary and full run on this issue use `--flavor t4-small`**, and the `t4-small` canary must pass before full launch. Flavour is not in `params.json`, so `RUN=3`, `RESUME=False` and parameter identity are unchanged. `check_toolchain_and_gpu` will find `sm_75` in torch's `arch_list`. Wrapper keeps the `git`/`ffmpeg` `apt-get` bootstrap and pip-seeded orchestrator venv (`hf_jobs_runner.py` unchanged). **Replace `./hf-job.env` with the new 17-line block in section 3** (`PRIOR_HF_JOB_HOURS` changed to `0.4834`; `EXPECTED_COMMIT` unchanged at `d505f47…` per the `owner-fixed:` pin rule).
 
-**Canary-first and UNVERIFIED items:** HF's CPU smoke test proved only that the 24 pinned RVC weight files download on HF Jobs. GPU availability, CUDA compatibility, the `singvst-render` build on this image, full training and training duration remain **UNVERIFIED** until the billed GPU canary and full run complete (C-076, D-045). **The full RUN 3 training Job must not be launched until an `l4x1` canary has finished `COMPLETED`, its `canary.json` has been synced back and checked, and its terminal `budget-job:` line has refreshed the full-launch timeout values.**
+**Canary-first and UNVERIFIED items:** HF's CPU smoke test proved only that the 24 pinned RVC weight files download on HF Jobs. GPU availability, CUDA compatibility, the `singvst-render` build on this image, full training and training duration remain **UNVERIFIED** until the billed GPU canary and full run complete (C-076, D-045). **The full RUN 3 training Job must not be launched until a `t4-small` canary has finished `COMPLETED`, its `canary.json` has been synced back and checked, and its terminal `budget-job:` line has refreshed the full-launch timeout values.**
 
 ## Privacy, secrets and cost guardrails (read first)
 - Keep **every** Hugging Face bucket, repository and artifact **Private**: `jobs-artifacts` (where `-v ./recordings:/input:ro` syncs your local recordings before mounting them read-only in the Job) and `DrBoots/singvst-myvoice` (the `:rw` output mount). Never make any HF repository, bucket, Job artifact or package public (R-021, R-125, R-127).
 - Your recordings, singing renders and voice packages are **never** uploaded to this GitHub repository (A-011, T-062). `upload-run3.tar` holds numbers, JSON, XML and logs only; `out-run3.tar` (renders/voice packages) **stays on your own computer** for G-001 listening — never attach or commit it.
 - `HF_TOKEN` goes into Jobs **only** through `--secrets HF_TOKEN` in the launch command. Never put it in `hf-job.env`, a `-v` mount, a `--env` value, a URL, git config or a log (and never paste it to me).
 - Log in on your own machine with a token, **never browser OAuth**: `hf auth login --token "$HF_TOKEN"` (or `python -m huggingface_hub.cli.hf auth login --token "$HF_TOKEN"` if `hf` is not on PATH) using your original fine-grained token that already passed `auth type: access_token`, `has job.write: True`. Plain `hf auth login` without `--token` starts browser OAuth and saves an `oauth-...` token that gets 403 on `POST /api/jobs`. Check with `hf auth list` that the active token is an access token (lesson L-20261230T195419Z).
-- **Spend cap:** top up a small prepaid HF credit balance (~$10 is enough for the canary and initial GPU hours at $0.60/h on `t4-medium`), confirm **auto-recharge is OFF** (so billing stops hard at $0 credit instead of charging your card repeatedly), and check your HF Credits card expiry date (`l4x1` is $0.80/h; a 20-minute canary costs about $0.27).
+- **Spend cap:** top up a small prepaid HF credit balance (~$10 is enough for the canary and initial GPU hours at $0.40/h on `t4-small`), confirm **auto-recharge is OFF** (so billing stops hard at $0 credit instead of charging your card repeatedly), and check your HF Credits card expiry date (`t4-small` is $0.40/h; a 20-minute canary costs about $0.14).
 - Guide voicebank: TIGER DiffSinger v102 is for **personal, non-commercial use only** (G-005, C-037) and is never committed or redistributed.
 
 ## 1. Prepare your local folder and variables
@@ -28,8 +28,8 @@ Run the launch steps from a working directory on your own computer (your machine
    export VOICE="myvoice"
    export RUN="3"
    ```
-   `EXPECTED_COMMIT` inside the Job comes from `hf-job.env` (`d505f47d40035dab28399e1d282ee9697e55e7b0` — an `impl` branch commit that contains both the D-045 runner and the updated voice ledger). The Job clones `sing-vst`, checks out exactly this 40-hex commit and verifies `git rev-parse HEAD` matches it.
-3. Flavour for this issue is **`l4x1`** (verified `available` in your `hf jobs hardware` output: 8 vCPU, 30 GB RAM, 400 GB disk, 1x L4 24 GB VRAM, $0.80/h). Keep `--flavor l4x1` in both the canary and full-run commands (canary must test the same flavour as the training Job). T4 uses batch size 8 under the ≥14 GiB rule; L4's 24 GB VRAM also uses batch size 8.
+   `EXPECTED_COMMIT` inside the Job comes from `hf-job.env` (`d505f47d40035dab28399e1d282ee9697e55e7b0` — unchanged from the previous issue per the `owner-fixed:` pin rule; contains the D-045 runner and the ledger through `run3.3`). The Job clones `sing-vst`, checks out exactly this 40-hex commit and verifies `git rev-parse HEAD` matches it.
+3. Flavour for this issue is **`t4-small`** (15 GB RAM, 50 GB disk, 1x T4 16 GB VRAM, $0.40/h — verify it shows `available` in `hf jobs hardware` immediately before launch; if `t4-small` is unavailable at launch or `hf jobs run` rejects the flavour locally before printing a Job ID, stop and contact me — a local launch rejection before any Job exists is not a `failed:`). Keep `--flavor t4-small` in both the canary and full-run commands (canary must test the same flavour as the training Job). T4 has `sm_75` (in `arch_list`) and uses batch size 8 under the ≥14 GiB VRAM rule.
 
 ## 2. Create the private output bucket
 Run exactly:
@@ -51,7 +51,7 @@ EXPECTED_COMMIT=d505f47d40035dab28399e1d282ee9697e55e7b0
 RESUME=False
 PLATFORM_EXPECTED=hf_jobs
 PRIOR_VOICE_GPU_HOURS=0.0
-PRIOR_HF_JOB_HOURS=0.1667
+PRIOR_HF_JOB_HOURS=0.4834
 KILLED_HOURS=0.0
 PRUNE=
 DEREVERB=False
@@ -62,9 +62,9 @@ JOB_TIMEOUT_SECONDS=36000
 SELF_STOP_SECONDS=32400
 ```
 
-The ledger's current figure for HF Jobs (`hf_jobs`) is **0.1667 h** (ledger `total` is also **0.1667 h**), so `PRIOR_VOICE_GPU_HOURS = ledger total − ledger hf_jobs = 0.0` and `PRIOR_HF_JOB_HOURS = 0.1667` (all prior failed RUN 3 Jobs' billed time). `LiveBudget` also takes `max(PRIOR_HF_JOB_HOURS, server_hf_hours)` so this canary is never double-counted. `KILLED_HOURS` must stay `0.0` on HF Jobs: every killed, cancelled or errored HF Job is accounted through its `budget-job:` line, not `KILLED_HOURS`. The whole voice budget is **20 GPU hours** (`BUDGET_HOURS = 20`, A-015); `DEREVERB=False`, `EPOCHS=200`, `SPEAKER_ID=0`, `GUIDE=tiger` and `VOICE=myvoice` are fixed for RUN 3. Keep `PRUNE` empty (it is Kaggle-only).
+The ledger's current figure for HF Jobs (`hf_jobs`) is **0.4834 h** (ledger `total` is also **0.4834 h**), so `PRIOR_VOICE_GPU_HOURS = ledger total − ledger hf_jobs = 0.0` and `PRIOR_HF_JOB_HOURS = 0.4834` (all prior RUN 3 Jobs' billed time, including canary `6b366dba…` which is already ledgered). `LiveBudget` also takes `max(PRIOR_HF_JOB_HOURS, server_hf_hours)` so this canary is never double-counted. `KILLED_HOURS` must stay `0.0` on HF Jobs: every killed, cancelled or errored HF Job is accounted through its `budget-job:` line, not `KILLED_HOURS`. The whole voice budget is **20 GPU hours** (`BUDGET_HOURS = 20`, A-015); `DEREVERB=False`, `EPOCHS=200`, `SPEAKER_ID=0`, `GUIDE=tiger` and `VOICE=myvoice` are fixed for RUN 3. Keep `PRUNE` empty (it is Kaggle-only).
 
-## 4. Mandatory GPU canary FIRST (on `l4x1`, RUN 3 labels)
+## 4. Mandatory GPU canary FIRST (on `t4-small`, RUN 3 labels)
 The canary runs only environment/CUDA/toolchain/build/CUDA-op/durable-write checks and writes **only** under `/output/canary/<JOB_ID>/` on the bucket — it never touches the voice run root `/output/run3/` and proves neither training duration nor quality.
 
 1. Set the **canary** timeouts in **both** places (the runner stops with `owner: 4` if the Job's `HF_JOB_TIMEOUT` from `--timeout` does not equal `JOB_TIMEOUT_SECONDS` from `hf-job.env`):
@@ -78,10 +78,10 @@ The canary runs only environment/CUDA/toolchain/build/CUDA-op/durable-write chec
      export JOB_TIMEOUT_SECONDS=3600
      export SELF_STOP_SECONDS=1800
      ```
-   (With 0.1667 h ledger total as current effective spent, the D-045 canary formulas `min(3600, floor((20 − spent)*3600))` and `min(1800, timeout − 60)` give 3600 and 1800.)
+   (With 0.4834 h ledger total as current effective spent, the D-045 canary formulas `min(3600, floor((20 − spent)*3600))` and `min(1800, timeout − 60)` give 3600 and 1800.)
 2. Launch the canary with this exact command (from the working directory containing `hf-job.env` and `./recordings`; make sure `MSYS_NO_PATHCONV=1` is exported in this terminal first — or prefix the command with `MSYS_NO_PATHCONV=1`):
    ```bash
-hf jobs run --detach --attempts 1 --flavor l4x1 \
+hf jobs run --detach --attempts 1 --flavor t4-small \
   --timeout "${JOB_TIMEOUT_SECONDS}s" \
   --label "singvst_voice=${VOICE}" --label "singvst_run=${RUN}" \
   --env-file ./hf-job.env --secrets HF_TOKEN \
@@ -108,7 +108,7 @@ hf jobs run --detach --attempts 1 --flavor l4x1 \
    It prints one line like `budget-job: <24hex> COMPLETED <billable_secs> 3600` (or with status `ERROR`/`CANCELED`/`DELETED`, or `unavailable` for `billable_secs`).
 
 ## 5. Refresh full-launch timeouts (no re-answer needed) and launch RUN 3
-Per D-045, refresh the full-launch timeouts from effective spent = ledger `total` (**0.1667 h**) plus billed hours of any unledgered same-voice Jobs (the new canary below, plus any other Job launched after ledger `run3.2` that is not yet in the ledger — all three earlier failed Jobs `6b365657…`, `6b365bbb…` and `6b366029…` are already inside the 0.1667 h, so never add any of them again) — **without re-answering or changing this gate**. Run this with the canary's `billable_secs` (use its timeout if `unavailable`) and `timeout_secs` from step 4.5:
+Per D-045, refresh the full-launch timeouts from effective spent = ledger `total` (**0.4834 h**) plus billed hours of any unledgered same-voice Jobs (the new canary below, plus any other Job launched after ledger `run3.4` that is not yet in the ledger — all four earlier Jobs `6b365657…`, `6b365bbb…`, `6b366029…` and `6b366dba…` are already inside the 0.4834 h, so never add any of them again) — **without re-answering or changing this gate**. Run this with the canary's `billable_secs` (use its timeout if `unavailable`) and `timeout_secs` from step 4.5:
 ```bash
 python - <<'PY'
 import math
@@ -116,7 +116,7 @@ billable_secs = 0      # <-- replace with <billable_secs> from the canary budget
 timeout_secs = 3600    # <-- canary timeout_secs from the line
 minutes = math.ceil(billable_secs / 60)
 units = math.ceil(round((minutes / 60) * 10**4, 6))   # ceil4 hours in 10^-4 units
-effective_spent = 0.1667 + units / 10000.0       # ledger total + this canary + any other unledgered Jobs
+effective_spent = 0.4834 + units / 10000.0       # ledger total + this canary + any other unledgered Jobs
 rem_s = int(math.floor((20 - effective_spent) * 3600))
 job_timeout = min(36000, rem_s)
 self_stop = min(32400, job_timeout - 3600)
@@ -132,7 +132,7 @@ PY
    ```
 2. Launch the full RUN 3 training Job with this exact command (in a terminal where `MSYS_NO_PATHCONV=1` and the `HF_NAMESPACE`/`VOICE`/`RUN`/timeout variables are exported — or prefix with `MSYS_NO_PATHCONV=1`):
    ```bash
-hf jobs run --detach --attempts 1 --flavor l4x1 \
+hf jobs run --detach --attempts 1 --flavor t4-small \
   --timeout "${JOB_TIMEOUT_SECONDS}s" \
   --label "singvst_voice=${VOICE}" --label "singvst_run=${RUN}" \
   --env-file ./hf-job.env --secrets HF_TOKEN \
@@ -164,15 +164,15 @@ cd /d/singvst-hf
 if [ ! -d sing-vst-report/.git ]; then git clone https://github.com/qualitycoding/sing-vst.git sing-vst-report; fi
 cd sing-vst-report
 git fetch origin
-git checkout d505f47d40035dab28399e1d282ee9697e55e7b0
+git checkout 211d48f563046e41ccddb9ec506f089e1e73eea8
 python -m venv .venv-report
 .venv-report/Scripts/python.exe -m pip install huggingface_hub==2.8.0
 ```
 Run `report` from that `sing-vst-report` directory (so its ledger path `results/myvoice/ledger.json` is present); `report` uses your stored `--token` login and does not let shell `HF_TOKEN` override it:
-**Do not pass any of the three already-ledgered failed Job IDs (`6b3656578ed4b5948fa0c821` from `run3.1`, `6b365bbb96fdc27e8a63d58f` from `run3.2`, or `6b36602996fdc27e8a63dd18` from `run3.3`) to `report` for this re-issue.** All three are already in `ledger.json` at the pin above, so `report` puts them in `prior_ids` and excludes them from the server Job set automatically. Pass `--job-id` for Jobs of **this `l4x1` re-issued gate only**:
+**Do not pass any of the four already-ledgered Job IDs (`6b3656578ed4b5948fa0c821` from `run3.1`, `6b365bbb96fdc27e8a63d58f` from `run3.2`, `6b36602996fdc27e8a63dd18` from `run3.3`, or `6b366dba96fdc27e8a63ea59` from `run3.4`) to `report` for this re-issue.** All four are already in `ledger.json` at the checkout above (`211d48f…`, the `run3.4` ledger commit — intentionally newer than the unchanged Job pin `d505f47…` so `prior_ids` includes `run3.4`), so `report` puts all four in `prior_ids` and excludes them from the server Job set automatically. Pass `--job-id` for Jobs of **this `t4-small` re-issued gate only**:
 - After the new canary only (section 4 step 5):
   `.venv-report/Scripts/python.exe tools/hf_jobs_runner.py report --job-id <NEW_CANARY_JOB_ID> --voice myvoice --run 3`
-- For your **final gate response** on this gate (or any `failed:`/`owner-fixed:`/`budget-exhausted`/`switch-platform:` response), pass **every** Job ID you launched **for this re-issued issue** (none of `6b365657…`, `6b365bbb…`, `6b366029…`), e.g. new canary plus full run:
+- For your **final gate response** on this gate (or any `failed:`/`owner-fixed:`/`budget-exhausted`/`switch-platform:` response), pass **every** Job ID you launched **for this re-issued issue** (none of `6b365657…`, `6b365bbb…`, `6b366029…`, `6b366dba…`), e.g. new canary plus full run:
   `.venv-report/Scripts/python.exe tools/hf_jobs_runner.py report --job-id <NEW_CANARY_JOB_ID> --job-id <FULL_RUN_JOB_ID> --voice myvoice --run 3`
   (Add one more `--job-id <ID>` for each additional Job you launched under RUN 3.) If `report` prints `report error: ...` and exits 3, read the message (e.g. a Job is not terminal yet, or an ID is missing/extra), fix that and run it again — do not hand-write lines.
 
@@ -182,7 +182,7 @@ Run `report` from that `sing-vst-report` directory (so its ledger path `results/
 3. This issue is pinned to **`hf_jobs`**. To switch to Colab or Kaggle instead, answer `switch-platform: colab` or `switch-platform: kaggle` with `<hours>` for HF Jobs (`budget-job:` lines for all RUN 3 Jobs run so far, from `report`). Colab's earlier terms flag must be resolved by you on Colab first; never open a second Google account.
 
 ## Allowed responses
-`<hours>` below means the `budget-job:` lines produced by `report` in section 7 (oldest first, every Job launched for **this re-issued** RUN 3 issue including its canary — **never** repeating the `run3.1`/`run3.2`/`run3.3` Job lines, since each Job ID belongs to one ledger issue).
+`<hours>` below means the `budget-job:` lines produced by `report` in section 7 (oldest first, every Job launched for **this re-issued** RUN 3 issue including its canary — **never** repeating the `run3.1`/`run3.2`/`run3.3`/`run3.4` Job lines, since each Job ID belongs to one ledger issue).
 
 - `consent: yes, visibility: private, voice: myvoice, platform: hf_jobs, dereverb: no, epochs: 200` + `<hours>` + the `sha256sum` line for `upload-run3.tar` + **the attached `upload-run3.tar`**. Without `consent: yes` and `visibility: private` the response is treated as `stop`. If `voice`, `dereverb` or `epochs` (or `training.json` `epochs_requested` vs `EPOCHS=200`) differ from this issue, I ask once for a corrected response or re-run. If I cannot find the attachment by filename, I will ask you to upload `upload-run3.tar` via GitHub's web interface (*Add file → Upload files*) to a new branch `upload-myvoice-run3-<n>` (`n` = 1, then 2). **Attach only `upload-run3.tar` — never `out-run3.tar` or audio.**
 - `owner-fixed: <D-045 numeric code from the owner: line, or params>` + `<hours>` — you fixed what `owner: <code> <message>` reported (or `params` for "parameters changed within run"); I re-issue keeping RUN 3's fixed parameters. At most two `owner-fixed:` re-issues per RUN, then `BLOCKED.md` (`prune:` is Kaggle-only and not offered here).
