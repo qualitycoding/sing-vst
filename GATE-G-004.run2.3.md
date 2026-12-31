@@ -62,7 +62,7 @@ Whenever you answer this gate (including `stop` with hours), give Kaggle hours �
 - Plus **one line per Kaggle version you ran since this gate was issued, oldest first** (the Versions panel lists newest first, so read it bottom-up), of the form:
   - `seq <n> state.tar <sha256>` — for a version that printed a `seq` line (its last `seq` line),
   - `no-gpu` — for a version that printed no `hours:` line (stopped in cells (1)–(4)),
-  - `killed <run time as the panel shows it, e.g. 1h 23m 45s>` — for any other version, or `killed ?` when the panel shows no run time.
+  - `killed <run time as the Versions panel shows it, e.g. 1h 23m 45s>` — for any other version, or `killed ?` when the panel shows no run time.
 
 ## 7. Hand over a finished run (version reaches cell 17)
 Cell (17) writes **`upload-run2.tar`** in `/kaggle/working` (shown under the finished version's **Output** pane — download it from there; it holds numbers and logs only, no audio) and prints a `sha256sum` line. Attach `upload-run2.tar` and paste its `sha256sum` line. The singing renders stay on Kaggle inside `out-run2.tar` in that version's output — download `out-run2.tar` to your own computer for listening later at G-001; never upload renders to the repo.
