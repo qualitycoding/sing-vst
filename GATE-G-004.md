@@ -1,6 +1,8 @@
 # GATE G-004 — your hosted-GPU training run (RUN 3, HF Jobs)
 
-Raised 2026-12-31 by S-017 after your `switch-platform: hf_jobs` response to the open Kaggle RUN 2 issue (`run2.2`). Your response is recorded verbatim in `## Response` of `GATE-G-004.run2.3.md` (`switch-platform: hf_jobs`, `hours-used: none`, one `no-gpu` line — Kaggle batch Version 6 printed no `hours:` line, no version printed `seq`, and no later Kaggle batch version ran). Ledger issue `run2.3` has been committed first in `results/myvoice/ledger.json` with `switch_to: "hf_jobs"`, `platform_hours: 0.0` and `hf_jobs: 0.0`. This is a new RUN on the target platform: **RUN 3**, `PLATFORM_EXPECTED` = `hf_jobs`, with a **fresh 0-of-3 `failed:` allowance (3 left)**. Switching your own consented workload to another provider is an owner-directed platform switch, not a circumvention of Kaggle's block.
+Raised 2026-12-31T13:31Z by S-017 on a `failed:` re-issue for **RUN 3 (`hf_jobs`)** after your response reporting that canary Job `6b3656578ed4b5948fa0c821` ended `ERROR` with `failed: 2 clone/EXPECTED_COMMIT` (recorded verbatim with `budget-job: 6b3656578ed4b5948fa0c821 ERROR 181 3600` in `GATE-G-004.run3.1.md`). Root cause: the pinned `pytorch/pytorch:2.7.1-cuda12.8-cudnn9-devel` image **has no `git` binary installed**, so the launch wrapper failed on its initial `git clone` before our runner started (bucket stayed at 0 files). Ledger issue `run3.1` has been committed first in `results/myvoice/ledger.json` (`hf_jobs: 0.0667`, `total: 0.0667` — 181 billable seconds round up to 4 billed minutes = 0.0667 h). This is **1 of 3** `failed:` re-issues for RUN 3 — **two `failed:` re-issues remain**. `RUN` stays `3` and `RESUME` stays `False` (the failed canary never created `/output/run3` or training state, so starting RUN 3 fresh is correct).
+
+**Fix in this issue:** the launch wrapper now conditionally installs `git` and `ca-certificates` via `apt-get` before the clone/checkout block (reporting `failed: 4 environment` if that install fails; the D-045 clone/commit-check, orchestrator-setup and mounts/labels/secrets parts are unchanged). Runner code is byte-identical; the gate pins `impl` commit `c46f3400f7bfb78dc129c5ed949c0ddaa0726a6d` (ledger `run3.1` commit) and the wrapper reconciliation is recorded in `DEVIATIONS.md`. The wrapper's `git clone` fix applies only inside the Linux Job container — locally on your Windows Git Bash nothing about your folders changes, except **you must replace `./hf-job.env` with the new 17-line block in section 3** (`EXPECTED_COMMIT` and `PRIOR_HF_JOB_HOURS` both changed).
 
 **Canary-first and UNVERIFIED items:** HF's CPU smoke test proved only that the 24 pinned RVC weight files download on HF Jobs. GPU availability, CUDA compatibility, the `singvst-render` build on this image, full training and training duration remain **UNVERIFIED** until the billed GPU canary and full run complete (C-076, D-045). **The full RUN 3 training Job must not be launched until a `t4-medium` canary has finished `COMPLETED`, its `canary.json` has been synced back and checked, and its terminal `budget-job:` line has refreshed the full-launch timeout values.**
 
@@ -24,7 +26,7 @@ Run the launch steps from a working directory on your own computer (your machine
    export VOICE="myvoice"
    export RUN="3"
    ```
-   `EXPECTED_COMMIT` inside the Job comes from `hf-job.env` (`fa5c24fd2270ddeab70f60c0e8f3538906140d5a` — an `impl` branch commit that contains both the D-045 runner and the updated voice ledger). The Job clones `sing-vst`, checks out exactly this 40-hex commit and verifies `git rev-parse HEAD` matches it.
+   `EXPECTED_COMMIT` inside the Job comes from `hf-job.env` (`c46f3400f7bfb78dc129c5ed949c0ddaa0726a6d` — an `impl` branch commit that contains both the D-045 runner and the updated voice ledger). The Job clones `sing-vst`, checks out exactly this 40-hex commit and verifies `git rev-parse HEAD` matches it.
 3. Confirm flavour availability (`t4-medium` = 8 vCPU, 30 GB RAM, 16 GB VRAM, 100 GB disk, $0.60/h at planning time):
    ```bash
    hf jobs hardware
@@ -47,11 +49,11 @@ CONSENT_CONFIRMED=True
 ATTESTATION='I confirm these recordings are my own voice, or are used with the singer's consent, and that this use is within Hugging Face's terms.'
 VOICE=myvoice
 RUN=3
-EXPECTED_COMMIT=fa5c24fd2270ddeab70f60c0e8f3538906140d5a
+EXPECTED_COMMIT=c46f3400f7bfb78dc129c5ed949c0ddaa0726a6d
 RESUME=False
 PLATFORM_EXPECTED=hf_jobs
 PRIOR_VOICE_GPU_HOURS=0.0
-PRIOR_HF_JOB_HOURS=0.0
+PRIOR_HF_JOB_HOURS=0.0667
 KILLED_HOURS=0.0
 PRUNE=
 DEREVERB=False
@@ -62,7 +64,7 @@ JOB_TIMEOUT_SECONDS=36000
 SELF_STOP_SECONDS=32400
 ```
 
-The ledger's current figure for HF Jobs (`hf_jobs`) is **0.0 h** (ledger `total` is also **0.0 h**), so `PRIOR_VOICE_GPU_HOURS = ledger total − ledger hf_jobs = 0.0` and `PRIOR_HF_JOB_HOURS = 0.0`. `KILLED_HOURS` must stay `0.0` on HF Jobs: every killed, cancelled or errored HF Job is accounted through its `budget-job:` line, not `KILLED_HOURS`. The whole voice budget is **20 GPU hours** (`BUDGET_HOURS = 20`, A-015); `DEREVERB=False`, `EPOCHS=200`, `SPEAKER_ID=0`, `GUIDE=tiger` and `VOICE=myvoice` are fixed for RUN 3. Keep `PRUNE` empty (it is Kaggle-only).
+The ledger's current figure for HF Jobs (`hf_jobs`) is **0.0667 h** (ledger `total` is also **0.0667 h**), so `PRIOR_VOICE_GPU_HOURS = ledger total − ledger hf_jobs = 0.0` and `PRIOR_HF_JOB_HOURS = 0.0667` (the failed canary's billed time). `LiveBudget` also takes `max(PRIOR_HF_JOB_HOURS, server_hf_hours)` so this canary is never double-counted. `KILLED_HOURS` must stay `0.0` on HF Jobs: every killed, cancelled or errored HF Job is accounted through its `budget-job:` line, not `KILLED_HOURS`. The whole voice budget is **20 GPU hours** (`BUDGET_HOURS = 20`, A-015); `DEREVERB=False`, `EPOCHS=200`, `SPEAKER_ID=0`, `GUIDE=tiger` and `VOICE=myvoice` are fixed for RUN 3. Keep `PRUNE` empty (it is Kaggle-only).
 
 ## 4. Mandatory GPU canary FIRST (on `t4-medium`, RUN 3 labels)
 The canary runs only environment/CUDA/toolchain/build/CUDA-op/durable-write checks and writes **only** under `/output/canary/<JOB_ID>/` on the bucket — it never touches the voice run root `/output/run3/` and proves neither training duration nor quality.
@@ -88,9 +90,9 @@ hf jobs run --detach --attempts 1 --flavor t4-medium \
   -v ./recordings:/input:ro \
   -v "hf://buckets/${HF_NAMESPACE}/singvst-${VOICE}:/output:rw" \
   pytorch/pytorch:2.7.1-cuda12.8-cudnn9-devel@sha256:3d614dfd422b7e43647491cbf07d6acc516c032fc49c594a94afdebd52552fb9 -- \
-  bash -lc 'set -euo pipefail; if ! { git clone https://github.com/qualitycoding/sing-vst.git /work/sing-vst && cd /work/sing-vst && git checkout "$EXPECTED_COMMIT" && test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"; }; then echo "failed: 2 clone/EXPECTED_COMMIT" >&2; exit 1; fi; if ! { python3 -m pip install uv==0.13.1 && uv venv --python 3.12 --python-preference only-managed /work/orchestrator && uv pip install --python /work/orchestrator/bin/python huggingface_hub==2.8.0; }; then echo "failed: 4 environment" >&2; exit 1; fi; exec /work/orchestrator/bin/python tools/hf_jobs_runner.py canary'
+  bash -lc 'set -euo pipefail; if ! { command -v git >/dev/null 2>&1 || { apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git ca-certificates; }; }; then echo "failed: 4 environment" >&2; exit 1; fi; if ! { git clone https://github.com/qualitycoding/sing-vst.git /work/sing-vst && cd /work/sing-vst && git checkout "$EXPECTED_COMMIT" && test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"; }; then echo "failed: 2 clone/EXPECTED_COMMIT" >&2; exit 1; fi; if ! { python3 -m pip install uv==0.13.1 && uv venv --python 3.12 --python-preference only-managed /work/orchestrator && uv pip install --python /work/orchestrator/bin/python huggingface_hub==2.8.0; }; then echo "failed: 4 environment" >&2; exit 1; fi; exec /work/orchestrator/bin/python tools/hf_jobs_runner.py canary'
    ```
-   Note the end of the command: `--attempts 1`, `--timeout "${JOB_TIMEOUT_SECONDS}s"`, `--env-file ./hf-job.env --secrets HF_TOKEN`, both mounts, the digest-pinned image and final subcommand `canary` (its `JOB_TIMEOUT_SECONDS` is 3600 s = 1 h; the timeout clock includes image pull and mounts).
+   Note the end of the command: `--attempts 1`, `--timeout "${JOB_TIMEOUT_SECONDS}s"`, `--env-file ./hf-job.env --secrets HF_TOKEN`, both mounts, the digest-pinned image, the `apt-get` git bootstrap before the unchanged clone group, and final subcommand `canary` (its `JOB_TIMEOUT_SECONDS` is 3600 s = 1 h; the timeout clock includes image pull and mounts).
 3. `hf jobs run` prints the new **24-hex Job ID** (and Job URL). Record it as `CANARY_JOB_ID`. **Wait until the canary Job reaches a terminal status** (`COMPLETED`, or an error/cancelled status). Do not launch the full run while it is nonterminal — a second nonterminal Job for this voice triggers `owner: 80`.
 4. Once terminal, sync the bucket down to your computer and inspect the canary record:
    ```bash
@@ -108,7 +110,7 @@ hf jobs run --detach --attempts 1 --flavor t4-medium \
    It prints one line like `budget-job: <24hex> COMPLETED <billable_secs> 3600` (or with status `ERROR`/`CANCELED`/`DELETED`, or `unavailable` for `billable_secs`).
 
 ## 5. Refresh full-launch timeouts (no re-answer needed) and launch RUN 3
-Per D-045, refresh the full-launch timeouts from effective spent = ledger `total` (0.0) plus billed hours of any unledgered same-voice Jobs (the canary, plus any other Job already launched for this voice since the ledger figure) — **without re-answering or changing this gate**. Run this with the canary's `billable_secs` (use its timeout if `unavailable`) and `timeout_secs` from step 4.5:
+Per D-045, refresh the full-launch timeouts from effective spent = ledger `total` (**0.0667 h**) plus billed hours of any unledgered same-voice Jobs (the new canary below, plus any other Job launched after ledger `run3.1` that is not yet in the ledger — the old failed canary `6b365657…` is already in the 0.0667 h, so never add it again) — **without re-answering or changing this gate**. Run this with the canary's `billable_secs` (use its timeout if `unavailable`) and `timeout_secs` from step 4.5:
 ```bash
 python - <<'PY'
 import math
@@ -116,7 +118,7 @@ billable_secs = 0      # <-- replace with <billable_secs> from the canary budget
 timeout_secs = 3600    # <-- canary timeout_secs from the line
 minutes = math.ceil(billable_secs / 60)
 units = math.ceil(round((minutes / 60) * 10**4, 6))   # ceil4 hours in 10^-4 units
-effective_spent = units / 10000.0                     # + any other unledgered same-voice billed hours
+effective_spent = 0.0667 + units / 10000.0       # ledger total + this canary + any other unledgered Jobs
 rem_s = int(math.floor((20 - effective_spent) * 3600))
 job_timeout = min(36000, rem_s)
 self_stop = min(32400, job_timeout - 3600)
@@ -139,7 +141,7 @@ hf jobs run --detach --attempts 1 --flavor t4-medium \
   -v ./recordings:/input:ro \
   -v "hf://buckets/${HF_NAMESPACE}/singvst-${VOICE}:/output:rw" \
   pytorch/pytorch:2.7.1-cuda12.8-cudnn9-devel@sha256:3d614dfd422b7e43647491cbf07d6acc516c032fc49c594a94afdebd52552fb9 -- \
-  bash -lc 'set -euo pipefail; if ! { git clone https://github.com/qualitycoding/sing-vst.git /work/sing-vst && cd /work/sing-vst && git checkout "$EXPECTED_COMMIT" && test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"; }; then echo "failed: 2 clone/EXPECTED_COMMIT" >&2; exit 1; fi; if ! { python3 -m pip install uv==0.13.1 && uv venv --python 3.12 --python-preference only-managed /work/orchestrator && uv pip install --python /work/orchestrator/bin/python huggingface_hub==2.8.0; }; then echo "failed: 4 environment" >&2; exit 1; fi; exec /work/orchestrator/bin/python tools/hf_jobs_runner.py run'
+  bash -lc 'set -euo pipefail; if ! { command -v git >/dev/null 2>&1 || { apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git ca-certificates; }; }; then echo "failed: 4 environment" >&2; exit 1; fi; if ! { git clone https://github.com/qualitycoding/sing-vst.git /work/sing-vst && cd /work/sing-vst && git checkout "$EXPECTED_COMMIT" && test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"; }; then echo "failed: 2 clone/EXPECTED_COMMIT" >&2; exit 1; fi; if ! { python3 -m pip install uv==0.13.1 && uv venv --python 3.12 --python-preference only-managed /work/orchestrator && uv pip install --python /work/orchestrator/bin/python huggingface_hub==2.8.0; }; then echo "failed: 4 environment" >&2; exit 1; fi; exec /work/orchestrator/bin/python tools/hf_jobs_runner.py run'
    ```
    Record the full run's 24-hex Job ID. It trains, exports ONNX, packs, runs the held-out evaluation and T-P20, then writes to the private bucket root: `upload-run3.tar`, `upload-run3.tar.sha256`, `out-run3.tar`, `out-run3.tar.sha256`, and RUN state/manifests (`run3/hf-jobs.json`, `run3/jobs/<JOB_ID>.json`, `budget-voice.json` on the root, `final-hashes.json` inside the upload archive).
    - If a Job stops with `owner: <code> <message>`, fix only what that condition requires (or report it). Do **not** change `VOICE`, `RUN`, `DEREVERB`, `EPOCHS`, `SPEAKER_ID`, `GUIDE` or `PLATFORM_EXPECTED` within RUN 3 (`params.json` enforces this).
@@ -160,17 +162,20 @@ On HF Jobs, `<hours>` is **never `hours-used:`**. It is the exact `budget-job:` 
 
 One-time local setup for `report` — Windows Git Bash paths shown (`.venv-report/Scripts/python.exe`); on macOS/Linux substitute `.venv-report/bin/python` and `python3` (in a separate directory from `./hf-job.env`; uses `uv`, or `python -m venv .venv-report && .venv-report/Scripts/python.exe -m pip install huggingface_hub==2.8.0` instead if you do not have `uv`). `report` only calls the HF API in pure Python (no container mounts), so `MSYS_NO_PATHCONV=1` is not required for `report` itself:
 ```bash
-git clone https://github.com/qualitycoding/sing-vst.git sing-vst-report
+cd /d/singvst-hf
+if [ ! -d sing-vst-report/.git ]; then git clone https://github.com/qualitycoding/sing-vst.git sing-vst-report; fi
 cd sing-vst-report
-git checkout fa5c24fd2270ddeab70f60c0e8f3538906140d5a
-uv venv --python 3.12 .venv-report
-uv pip install --python .venv-report/Scripts/python.exe huggingface_hub==2.8.0
+git fetch origin
+git checkout c46f3400f7bfb78dc129c5ed949c0ddaa0726a6d
+python -m venv .venv-report
+.venv-report/Scripts/python.exe -m pip install huggingface_hub==2.8.0
 ```
 Run `report` from that `sing-vst-report` directory (so its ledger path `results/myvoice/ledger.json` is present); `report` uses your stored `--token` login and does not let shell `HF_TOKEN` override it:
-- After the canary only (section 4 step 5):
-  `.venv-report/Scripts/python.exe tools/hf_jobs_runner.py report --job-id <CANARY_JOB_ID> --voice myvoice --run 3`
-- For your **final gate response** (or any `failed:`/`owner-fixed:`/`budget-exhausted`/`switch-platform:` response), pass **every** Job ID you launched for this RUN 3 issue, e.g. canary plus full run:
-  `.venv-report/Scripts/python.exe tools/hf_jobs_runner.py report --job-id <CANARY_JOB_ID> --job-id <FULL_RUN_JOB_ID> --voice myvoice --run 3`
+**Do not pass the old failed Job ID `6b3656578ed4b5948fa0c821` to `report` for this re-issue.** It is already recorded in ledger `run3.1` (present in `ledger.json` at the pin above), so `report` automatically puts it in `prior_ids` and excludes it from the server Job set. Passing `--job-id` for IDs of **this re-issued gate only**:
+- After the new canary only (section 4 step 5):
+  `.venv-report/Scripts/python.exe tools/hf_jobs_runner.py report --job-id <NEW_CANARY_JOB_ID> --voice myvoice --run 3`
+- For your **final gate response** on this gate (or any `failed:`/`owner-fixed:`/`budget-exhausted`/`switch-platform:` response), pass **every** Job ID you launched **for this re-issued issue** (not `6b365657…`), e.g. new canary plus full run:
+  `.venv-report/Scripts/python.exe tools/hf_jobs_runner.py report --job-id <NEW_CANARY_JOB_ID> --job-id <FULL_RUN_JOB_ID> --voice myvoice --run 3`
   (Add one more `--job-id <ID>` for each additional Job you launched under RUN 3.) If `report` prints `report error: ...` and exits 3, read the message (e.g. a Job is not terminal yet, or an ID is missing/extra), fix that and run it again — do not hand-write lines.
 
 ## Questions
@@ -179,13 +184,13 @@ Run `report` from that `sing-vst-report` directory (so its ledger path `results/
 3. This issue is pinned to **`hf_jobs`**. To switch to Colab or Kaggle instead, answer `switch-platform: colab` or `switch-platform: kaggle` with `<hours>` for HF Jobs (`budget-job:` lines for all RUN 3 Jobs run so far, from `report`). Colab's earlier terms flag must be resolved by you on Colab first; never open a second Google account.
 
 ## Allowed responses
-`<hours>` below means the `budget-job:` lines produced by `report` in section 7 (oldest first, every Job launched for this RUN 3 issue including the canary).
+`<hours>` below means the `budget-job:` lines produced by `report` in section 7 (oldest first, every Job launched for **this re-issued** RUN 3 issue including its canary — **never** repeating `run3.1`'s `6b365657…` line, since each Job ID belongs to one ledger issue).
 
 - `consent: yes, visibility: private, voice: myvoice, platform: hf_jobs, dereverb: no, epochs: 200` + `<hours>` + the `sha256sum` line for `upload-run3.tar` + **the attached `upload-run3.tar`**. Without `consent: yes` and `visibility: private` the response is treated as `stop`. If `voice`, `dereverb` or `epochs` (or `training.json` `epochs_requested` vs `EPOCHS=200`) differ from this issue, I ask once for a corrected response or re-run. If I cannot find the attachment by filename, I will ask you to upload `upload-run3.tar` via GitHub's web interface (*Add file → Upload files*) to a new branch `upload-myvoice-run3-<n>` (`n` = 1, then 2). **Attach only `upload-run3.tar` — never `out-run3.tar` or audio.**
 - `owner-fixed: <D-045 numeric code from the owner: line, or params>` + `<hours>` — you fixed what `owner: <code> <message>` reported (or `params` for "parameters changed within run"); I re-issue keeping RUN 3's fixed parameters. At most two `owner-fixed:` re-issues per RUN, then `BLOCKED.md` (`prune:` is Kaggle-only and not offered here).
 - `budget-exhausted` + `<hours>` — when the runner printed `budget: no checkpoint` (no loadable checkpoint within budget; no upload archive).
 - `switch-platform: colab|kaggle` + `<hours>` — switch provider in a new RUN; `<hours>` reports the HF Jobs Jobs being left (`budget-job:` lines).
-- `failed: <D-045 numeric stage code> <error text>` + `<hours>` — for a runner `failed: <code> ...` line, or `failed: 80 <status/message>` for a terminal provider failure with no runner line, `failed: 81 ...` for a missing durable artifact, or `failed: 82 ...` for provider timeout. Numeric codes: 1 consent/config; 2 clone/EXPECTED_COMMIT; 3 resume/params; 4 env/CUDA/toolchain/resources; 5 RVC assets; 6 preflight; 7 split; 8 prepare; 9 rvc-preprocess/f0/features; 10 rvc-files; 11 train; 12 export; 13 render-bin; 14 pack; 15 evaluate; 16 T-P20; 17 finalise/upload; 80 provider identity/inspect/accounting; 81 output mount/durable write; 82 timeout/self-stop; 83 canary. This is a fresh allowance for RUN 3: **0 of 3 `failed:` re-issues used (3 left)**; a `failed:` re-issue keeps `RUN = 3` and may pin a fixed `impl` commit.
+- `failed: <D-045 numeric stage code> <error text>` + `<hours>` — for a runner `failed: <code> ...` line, or `failed: 80 <status/message>` for a terminal provider failure with no runner line, `failed: 81 ...` for a missing durable artifact, or `failed: 82 ...` for provider timeout. Numeric codes: 1 consent/config; 2 clone/EXPECTED_COMMIT; 3 resume/params; 4 env/CUDA/toolchain/resources; 5 RVC assets; 6 preflight; 7 split; 8 prepare; 9 rvc-preprocess/f0/features; 10 rvc-files; 11 train; 12 export; 13 render-bin; 14 pack; 15 evaluate; 16 T-P20; 17 finalise/upload; 80 provider identity/inspect/accounting; 81 output mount/durable write; 82 timeout/self-stop; 83 canary. RUN 3 `failed:` allowance: **1 of 3 used (2 left)**; a `failed:` re-issue keeps `RUN = 3` and may pin a fixed `impl` commit.
 - `stop`, optionally + `<hours>`.
 
 Responses starting with a listed keyword but missing a required part are asked for again (at most twice, then `BLOCKED.md`) without changing state; any other text is treated as `stop`. I update and commit `results/myvoice/ledger.json` after every response before acting on it.
