@@ -1,0 +1,63 @@
+Amendment 03 HF Jobs verification — 2026-12-31
+Scope: interface/pin checks and synthetic accounting only. No GPU Job, training run, bucket write or paid canary was launched by the planner.
+
+SOURCE CHECKS (primary documentation opened 2026-12-31)
+- https://huggingface.co/docs/hub/jobs-configuration §Environment variables and Secrets, §Volumes, §Hardware flavor, §Timeout, §Retries:
+  HF_TOKEN is forwarded by `--secrets HF_TOKEN`; local input directories sync to the private jobs-artifacts bucket and are read-only by default;
+  local/bucket output mounts support :rw and bucket sync-back; HF_JOB_TIMEOUT includes image pull and volume mounts; default timeout is 30 minutes;
+  attempts include the first run; HF_JOB_ID and HF_JOB_FLAVOR are provided inside the Job.
+- https://huggingface.co/docs/hub/jobs-pricing §Pricing and §Manage billing:
+  billing is per minute only during Starting + Running; timeout stops the Job and billing; `hf jobs hardware` reports current prices/availability.
+  Planning-time table: t4-small 4 vCPU/15 GB RAM/16 GB VRAM/50 GB/$0.40 h; t4-medium 8/30/16/100/$0.60; l4x1 8/30/24/400/$0.80.
+- https://huggingface.co/docs/hub/jobs-manage §List Jobs, §Inspect a Job, §Wait for Jobs, §Cancel Jobs:
+  terminal states include COMPLETED, ERROR, CANCELED and DELETED; inspect gives final status; failed jobs retain logs; runtime comes from durations.
+- https://huggingface.co/docs/hub/storage-buckets §Creating a Bucket, §Buckets vs Repositories:
+  `hf buckets create NAME --private` and `hf buckets settings NAME --private` exist; buckets are mutable and non-versioned.
+- https://huggingface.co/docs/hub/billing §Support FAQ and §Check and purchase credits from the CLI:
+  zero balance stops paid compute when automatic recharge is off; credits can be inspected with `hf billing credits info`.
+
+INSTALLED INTERFACE CHECK — huggingface_hub 2.8.0
+- PyPI wheel downloaded successfully; sha256 e70940e7dda7b2c49d5bfe521d380501322ba9b96c33745318ffd902793c5ad6.
+- `python -m huggingface_hub.cli.hf jobs run --help` exited 0 and listed --detach/-d, --attempts, --flavor (including t4-small, t4-medium, l4x1),
+  --timeout, --label/-l, --env-file, --secrets/-s and --volume/-v. Help explicitly recommends `--secrets HF_TOKEN`.
+- `python -m huggingface_hub.cli.hf auth login --help` exited 0 and listed --token; browser login is not forced.
+- `python -m huggingface_hub.cli.hf buckets sync --help` exited 0; source/destination accept hf://buckets/namespace/bucket_name(/prefix).
+- Wheel source _jobs_api.py JobDurations lines 143-167: server-side scheduling_secs, running_secs and total_secs; total_secs is elapsed since creation,
+  scheduling_secs precedes running and running_secs excludes Starting. JobInfo lines 187-339 exposes created_at, started_at, finished_at, labels,
+  environment, status and durations. A started Job therefore uses min(total_secs, timeout_secs) as a conservative Starting + Running accounting bound;
+  running_secs alone would under-account startup. A Job with started_at=null accounts zero even if it waited in scheduling.
+- Wheel source cli/jobs.py lines 1182-1200: the Jobs runtime column is formatted from durations.running_secs, confirming that the display field is not the
+  amendment's complete accounting bound.
+- Wheel source hf_api.py lines 13156-13202 and 13232-13281: list_jobs accepts exact key=value label filters and inspect_job returns JobInfo. The runner can
+  discover same-voice canary/concurrent Jobs and validate report labels without printing secrets.
+
+IMAGE REGISTRY CHECK (Docker Hub authoritative tag API)
+- URL https://hub.docker.com/v2/repositories/pytorch/pytorch/tags/2.7.1-cuda12.8-cudnn9-devel fetched successfully.
+- Tag 2.7.1-cuda12.8-cudnn9-devel; digest sha256:3d614dfd422b7e43647491cbf07d6acc516c032fc49c594a94afdebd52552fb9;
+  linux/amd64; full_size 9,356,828,177 bytes; last_updated 2025-06-04T20:09:32.919891Z.
+- This proves tag existence and identity only. Presence/operation of nvcc, cmake, g++, ffmpeg, CUDA on HF hardware and the full build are UNVERIFIED
+  until D-045's canary. No claim of training duration or GPU availability is made.
+
+OWNER EVIDENCE ALREADY RECORDED ON impl (not a planner-executed GPU test)
+- CPU smoke Job 6b35614196fdc27e8a61095a completed on 2026-12-30: 24 RVC pretrained/pretrained_v2 files, 2.40 GB downloaded in 16.5 s.
+- The successful owner login used the original fine-grained access token through `hf auth login --token`; `auth list` showed access_token and job.write=True.
+  Browser OAuth had produced an OAuth credential without job.write. The token value is deliberately absent from this record.
+- These observations do not verify GPU training, CUDA compatibility, output persistence, full-run duration or current flavour availability.
+
+SYNTHETIC ACCOUNTING DRY RUN (integer ten-thousandths; per-Job billed minutes rounded up first)
+- completed started Job, total_secs=61, timeout_secs=36000: ceil(61/60)=2 minutes -> ceil4(2/60 h)=0.0334 h.
+- error started Job, scheduling_secs=20, running_secs=3600, total_secs=3620, timeout_secs=36000: capped total 3620 ->
+  61 minutes -> 1.0167 h. Using running_secs alone would incorrectly report only 1.0000 h and omit the 20 startup/scheduling seconds.
+- cancelled started Job, total_secs unavailable, timeout_secs=1800: conservative 30 minutes -> 0.5000 h.
+- deleted Job that never started, started_at=null, total_secs=30, timeout_secs=1800: billable_secs=0 -> 0.0000 h; waiting before start is not hardware billing.
+- If total_secs ever exceeds timeout_secs for a started Job, the accounting input is capped at timeout_secs before per-minute rounding.
+- Unique-Job total: 0.0334 + 1.0167 + 0.5000 + 0.0000 = 1.5501 h. Replacing the owning issue's record and replaying all records counts its ID once.
+- Missing ledger hf_jobs key -> 0.0. New total = colab + kaggle + hf_jobs + unlogged.
+- Independent stage-based budget-voice.json Σruns remains unchanged by these billed-wall-clock additions; no equality between the two measures is asserted.
+- `budget-job: none` adds zero and preserves the previous cumulative hf_jobs value. Re-entering the owning response may not remove a counted ID or lower a duration.
+- Attempts are fixed to 1 so timeout_secs is a valid conservative fallback for one Job ID; every launched Job, including canary/error/cancel/timeout, is listed.
+- Live same-voice label discovery includes an unledgered canary in server_hf_hours and the next launch's effective spent total; another nonterminal same-voice Job is a stop.
+- Final-hash dry-run contract: final-hashes.json is an upload member and covers exactly every other regular-file upload member; archive .sha256 sidecars remain outside both archives.
+
+PLANNING RESULT
+The exact CLI shapes and image pin are suitable for the D-045 planning contract. Paid/GPU behaviour remains explicitly canary-gated and UNVERIFIED.
