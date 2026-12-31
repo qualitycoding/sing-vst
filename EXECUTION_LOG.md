@@ -6,7 +6,7 @@
 | 2026-10-24T12:54:32Z | S-001 | 1 | pass | 696e76a | run 40094856682 on 696e76a: cpp ubuntu-24.04 + windows-2022 build OK, ctest red (stubs), pluginval T-059 success on both; repo green except README claims (T-P23); sanitizers build, tests red; python-torch red (T-P19); python job still running at read time. Q-E7 re-check: JUCE 9.0.3 builds on both OSes on the impl branch |
 | 2026-10-24T12:55:38Z | S-002 | 1 | pass | b319890 | T-001..T-018 pass; 43 other core tests still red (stubs) |
 | 2026-10-24T12:56:21Z | S-003 | 1 | pass | a00f149 | T-019..T-027 pass; 34 core tests still red (later steps) |
-| 2026-10-24T12:59:51Z | S-004 | 1 | pass | 09a02f6 | T-028..T-031, T-063 pass; 29 core tests still red (later steps) |
+| 2026-10-24T12:57:20Z | S-004 | 1 | pass | 09a02f6 | T-028..T-031, T-063 pass; 29 core tests still red (later steps) |
 | 2026-10-24T12:59:51Z | S-005 | 1 | pass | fb6c152 | T-032..T-038 pass (core); T-034 with LOCPATH de_DE; T-038 TSan clean x3 with setarch -R and ASan clean; 23 core tests still red (later steps) |
 | 2026-10-24T13:00:48Z | S-006 | 1 | pass | 06f0f43 | T-064..T-066, T-069 pass; clean under ASan+UBSan (4/4); 19 core tests still red (later steps). Running status persists across meta/sysex per D-031 (the oracle clears it; D-031 text followed, T-065 passes) |
 | 2026-10-24T13:28:18Z | S-004 | 2 | pass | d0d6918 | T-031 fixed on windows-2022 by .gitattributes (CI run on d0d6918: T-001..T-041, T-063..T-066, T-069 pass on windows-2022; same on ubuntu) |
@@ -47,7 +47,7 @@
   ok   11 hours lines match and voice = platform + 2.5
   ok   a heartbeat during the train stage records its elapsed time: [1.0]
   ok   unended session still counted: gpu_hours 5.0
-(8) budget stop in the train stage [train_voice_kaggle.ipynb]
+(8) budget stop in the train stage [train_voice_colab.ipynb]
   ok   stage completed from the snapshot (STOP_REASON '')
   ok   stopped_by_budget = 10
   ok   <exp>.pth was copied from the snapshot
