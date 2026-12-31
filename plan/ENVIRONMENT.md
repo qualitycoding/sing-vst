@@ -42,10 +42,10 @@ setsid nohup cmake --build ../build-core --parallel 2 > ../build-core.log 2>&1 <
 ../venv-lock/bin/python -I -m pytest -q -m "not torch and not voice and not network"   # local suite; T-P21 (network) in S-000/S-019
 # Sanitizer trees (S-005, S-006, S-009; same flags as CI)
 cmake -S . -B ../build-asan -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DSINGVST_BUILD_PLUGIN=OFF \
-  -DFETCHCONTENT_SOURCE_DIR_JUCE="$HOME/deps/JUCE" -DFETCHCONTENT_SOURCE_DIR_CATCH2="$HOME/deps/Catch2" -DSINGVST_ORT_DIR="$HOME/deps/ort" \
+  -DFETCHCONTENT_SOURCE_DIR_CATCH2="$HOME/deps/Catch2" -DSINGVST_ORT_DIR="$HOME/deps/ort" \
   -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined"
 cmake -S . -B ../build-tsan -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DSINGVST_BUILD_PLUGIN=OFF \
-  -DFETCHCONTENT_SOURCE_DIR_JUCE="$HOME/deps/JUCE" -DFETCHCONTENT_SOURCE_DIR_CATCH2="$HOME/deps/Catch2" -DSINGVST_ORT_DIR="$HOME/deps/ort" \
+  -DFETCHCONTENT_SOURCE_DIR_CATCH2="$HOME/deps/Catch2" -DSINGVST_ORT_DIR="$HOME/deps/ort" \
   -DCMAKE_CXX_FLAGS="-fsanitize=thread -fno-omit-frame-pointer"
 cmake --build ../build-asan --parallel 2 && ctest --test-dir ../build-asan --output-on-failure -R "<tests of the step>"
 cmake --build ../build-tsan --parallel 2 && TSAN_OPTIONS="suppressions=$PWD/tools/tsan.supp halt_on_error=1" \
@@ -88,3 +88,4 @@ clone`, `cmake -S . -B build …` and `cmake --build build --config Release --pa
 checked by `cmake/Dependencies.cmake`. Outputs: `build/plugin/SingVst_artefacts/Release/VST3/Sing VST.vst3` (copy the whole
 bundle to a folder your DAW scans for VST3 plug-ins), `build/plugin/SingVst_artefacts/Release/Standalone/`, and
 `build/cli/singvst-render` (`.exe` on Windows; `build/cli/Release/` with the Visual Studio generator).
+
