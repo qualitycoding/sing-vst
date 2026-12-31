@@ -1537,7 +1537,7 @@
  },
  {
   "id": "C-056",
-  "claim": "Ubuntu 24.04 images ship only the C, C.utf8 and POSIX locales; after `localedef -i de_DE -f UTF-8 de_DE.UTF-8` (root) or `sudo locale-gen de_DE.UTF-8`, setlocale(LC_ALL, \"de_DE.UTF-8\") succeeds with decimal point ',' \u2014 which T-034 requires.",
+  "claim": "Ubuntu 24.04 images ship only the C, C.utf8 and POSIX locales; after `localedef -i de_DE -f UTF-8 de_DE.UTF-8` (root) or `sudo locale-gen de_DE.UTF-8`, setlocale(LC_ALL, \"de_DE.UTF-8\") succeeds with decimal point ',' — which T-034 requires.",
   "kind": "software",
   "load_bearing": true,
   "sources": [
@@ -1613,7 +1613,7 @@
  },
  {
   "id": "C-059",
-  "claim": "openai-whisper 20250625: `whisper.load_model(name)`; `model.transcribe(audio, temperature=..., language=...)` where temperature defaults to the fallback tuple (0.0, 0.2, \u2026, 1.0) and a file path is decoded by `load_audio` (ffmpeg) at 16 kHz.",
+  "claim": "openai-whisper 20250625: `whisper.load_model(name)`; `model.transcribe(audio, temperature=..., language=...)` where temperature defaults to the fallback tuple (0.0, 0.2, …, 1.0) and a file path is decoded by `load_audio` (ffmpeg) at 16 kHz.",
   "kind": "software",
   "load_bearing": true,
   "sources": [
@@ -1663,7 +1663,7 @@
  },
  {
   "id": "C-061",
-  "claim": "RVC 81eed5e train.py resumes from the newest D_*/G_* checkpoint in the experiment directory and restarts at the saved epoch; if loading raises, it silently starts at epoch 1 from the pretrained models (logging \"\u5df2\u52a0\u8f7d\u751f\u6210\u5668\u9884\u8bad\u7ec3\u6a21\u578b\"); at total_epoch it writes the final weights <name>.pth and exits with os._exit(0).",
+  "claim": "RVC 81eed5e train.py resumes from the newest D_*/G_* checkpoint in the experiment directory and restarts at the saved epoch; if loading raises, it silently starts at epoch 1 from the pretrained models (logging \"已加载生成器预训练模型\"); at total_epoch it writes the final weights <name>.pth and exits with os._exit(0).",
   "kind": "software",
   "load_bearing": true,
   "sources": [
@@ -1790,7 +1790,7 @@
  },
  {
   "id": "C-066",
-  "claim": "audio-separator 0.47.0 (PyPI wheel sha256 756f3b62\u2026) exports Separator(model_file_dir, output_dir, output_format='WAV', output_single_stem, \u2026), load_model(model_filename) and separate(audio_file_path, custom_output_names); custom_output_names keys are stem names matched case-insensitively and give <name>.<format> in output_dir; the de-reverb model's stems are noreverb/reverb; it requires numpy>=2 while RVC 81eed5e's cu128 file pins numpy<2, so the two cannot be resolved into one environment (uv pip compile: no solution), but audio-separator resolves on its own with torch 2.7.1.",
+  "claim": "audio-separator 0.47.0 (PyPI wheel sha256 756f3b62…) exports Separator(model_file_dir, output_dir, output_format='WAV', output_single_stem, …), load_model(model_filename) and separate(audio_file_path, custom_output_names); custom_output_names keys are stem names matched case-insensitively and give <name>.<format> in output_dir; the de-reverb model's stems are noreverb/reverb; it requires numpy>=2 while RVC 81eed5e's cu128 file pins numpy<2, so the two cannot be resolved into one environment (uv pip compile: no solution), but audio-separator resolves on its own with torch 2.7.1.",
   "kind": "software",
   "load_bearing": true,
   "sources": [
@@ -1956,6 +1956,182 @@
    "D-041",
    "D-019",
    "D-035"
+  ]
+ },
+ {
+  "id": "C-072",
+  "claim": "Hugging Face Jobs forwards a locally available HF_TOKEN with `--secrets HF_TOKEN`; local directory mounts sync to the owner's private jobs-artifacts bucket and are read-only by default, while :rw output mounts can be synced back; the default timeout is 30 minutes, HF_JOB_TIMEOUT includes image pull and volume mounts, and attempts include the first run. huggingface_hub 2.8.0 exposes started_at, scheduling/running/total durations, inspect_job and exact label-filtered list_jobs; capped total_secs is a conservative started-job accounting bound, whereas running_secs alone omits Starting.",
+  "kind": "software",
+  "load_bearing": true,
+  "sources": [
+   {
+    "url": "research/spikes/hf-jobs-amendment-03/output.txt",
+    "doi": "",
+    "title": "spike hf-jobs-amendment-03",
+    "version": "",
+    "locator": "SOURCE CHECKS and INSTALLED INTERFACE CHECK",
+    "accessed": "2026-12-31",
+    "tier": 1
+   },
+   {
+    "url": "https://huggingface.co/docs/hub/jobs-configuration",
+    "doi": "",
+    "title": "Hugging Face Jobs configuration",
+    "version": "",
+    "locator": "Environment variables and Secrets; Volumes; Timeout; Retries",
+    "accessed": "2026-12-31",
+    "tier": 1
+   }
+  ],
+  "confidence": "verified",
+  "evidence_class": "n/a",
+  "independent_publishers": 2,
+  "contradicted_by": [],
+  "informs": [
+   "D-045",
+   "G-004",
+   "R-123",
+   "R-127"
+  ]
+ },
+ {
+  "id": "C-073",
+  "claim": "Hugging Face Jobs is billed per minute only while Starting or Running. At planning time t4-small/t4-medium/l4x1 cost $0.40/$0.60/$0.80 per hour and provide respectively 15 GB RAM + 50 GB disk, 30 GB + 100 GB, and 30 GB + 400 GB; `hf jobs hardware` reports live price and availability. Zero credit balance stops paid compute when automatic recharge is off.",
+  "kind": "operational",
+  "load_bearing": true,
+  "sources": [
+   {
+    "url": "research/spikes/hf-jobs-amendment-03/output.txt",
+    "doi": "",
+    "title": "spike hf-jobs-amendment-03",
+    "version": "",
+    "locator": "SOURCE CHECKS: jobs-pricing and billing",
+    "accessed": "2026-12-31",
+    "tier": 1
+   },
+   {
+    "url": "https://huggingface.co/docs/hub/jobs-pricing",
+    "doi": "",
+    "title": "Hugging Face Jobs pricing and billing",
+    "version": "",
+    "locator": "Pricing; hardware table; manage billing",
+    "accessed": "2026-12-31",
+    "tier": 1
+   },
+   {
+    "url": "https://huggingface.co/docs/hub/billing",
+    "doi": "",
+    "title": "Hugging Face billing",
+    "version": "",
+    "locator": "What happens if I run out of credits?",
+    "accessed": "2026-12-31",
+    "tier": 1
+   }
+  ],
+  "confidence": "verified",
+  "evidence_class": "n/a",
+  "independent_publishers": 2,
+  "contradicted_by": [],
+  "informs": [
+   "D-035",
+   "D-045",
+   "R-122",
+   "R-124"
+  ]
+ },
+ {
+  "id": "C-074",
+  "claim": "Hugging Face Storage Buckets are mutable, non-versioned object stores. `hf buckets create NAME --private` and `hf buckets settings NAME --private` control visibility, and `hf buckets sync` retrieves a bucket/prefix; therefore terminal Job status alone does not prove that expected output files survived or were retrieved.",
+  "kind": "software",
+  "load_bearing": true,
+  "sources": [
+   {
+    "url": "research/spikes/hf-jobs-amendment-03/output.txt",
+    "doi": "",
+    "title": "spike hf-jobs-amendment-03",
+    "version": "",
+    "locator": "SOURCE CHECKS: storage-buckets; CLI buckets sync",
+    "accessed": "2026-12-31",
+    "tier": 1
+   },
+   {
+    "url": "https://huggingface.co/docs/hub/storage-buckets",
+    "doi": "",
+    "title": "Hugging Face Storage Buckets",
+    "version": "",
+    "locator": "Buckets vs Repositories; Creating a Bucket",
+    "accessed": "2026-12-31",
+    "tier": 1
+   }
+  ],
+  "confidence": "verified",
+  "evidence_class": "n/a",
+  "independent_publishers": 2,
+  "contradicted_by": [],
+  "informs": [
+   "D-045",
+   "R-125"
+  ]
+ },
+ {
+  "id": "C-075",
+  "claim": "Docker Hub's authoritative tag API records pytorch/pytorch:2.7.1-cuda12.8-cudnn9-devel at digest sha256:3d614dfd422b7e43647491cbf07d6acc516c032fc49c594a94afdebd52552fb9 for linux/amd64, full size 9,356,828,177 bytes. Registry existence does not verify nvcc/cmake/CUDA execution or HF GPU compatibility.",
+  "kind": "software",
+  "load_bearing": true,
+  "sources": [
+   {
+    "url": "research/spikes/hf-jobs-amendment-03/output.txt",
+    "doi": "",
+    "title": "spike hf-jobs-amendment-03",
+    "version": "",
+    "locator": "IMAGE REGISTRY CHECK",
+    "accessed": "2026-12-31",
+    "tier": 1
+   },
+   {
+    "url": "https://hub.docker.com/v2/repositories/pytorch/pytorch/tags/2.7.1-cuda12.8-cudnn9-devel",
+    "doi": "",
+    "title": "Docker Hub PyTorch image tag API",
+    "version": "",
+    "locator": "digest, images, full_size, last_updated",
+    "accessed": "2026-12-31",
+    "tier": 1
+   }
+  ],
+  "confidence": "verified",
+  "evidence_class": "n/a",
+  "independent_publishers": 2,
+  "contradicted_by": [],
+  "informs": [
+   "D-045",
+   "plan/ENVIRONMENT.md",
+   "R-128"
+  ]
+ },
+ {
+  "id": "C-076",
+  "claim": "Owner evidence on 2026-12-30: HF CPU smoke Job 6b35614196fdc27e8a61095a downloaded all 24 pinned RVC pretrained files (2.40 GB in 16.5 s). Explicit `hf auth login --token` with the original fine-grained access token showed job.write=True, whereas browser OAuth had produced a credential without Jobs write permission. This does not verify GPU training or duration.",
+  "kind": "operational",
+  "load_bearing": true,
+  "sources": [
+   {
+    "url": "research/spikes/hf-jobs-amendment-03/output.txt",
+    "doi": "",
+    "title": "spike hf-jobs-amendment-03 (owner-reported smoke/auth evidence)",
+    "version": "",
+    "locator": "OWNER EVIDENCE ALREADY RECORDED ON impl",
+    "accessed": "2026-12-31",
+    "tier": 1
+   }
+  ],
+  "confidence": "verified",
+  "evidence_class": "n/a",
+  "independent_publishers": 1,
+  "contradicted_by": [],
+  "informs": [
+   "D-045",
+   "R-126",
+   "R-133"
   ]
  }
 ]
