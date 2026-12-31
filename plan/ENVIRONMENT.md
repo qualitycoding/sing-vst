@@ -16,6 +16,8 @@
 | RVC | commit `81eed5e8f68b6bed1789f682fe78cdd324495afc` | | C-001, C-022 |
 | RVC assets | Hugging Face `lj1995/VoiceConversionWebUI`, revision `e6d0c1a17da07c33557852f9dfa2bd44cc75737d` (the CI hf-revision notice of run 40105798141; S-013) | | C-032 |
 | huggingface_hub (download venv only) | 2.2.0 (`hf download` flags checked 2026-10-15) | | C-032 |
+| huggingface_hub (HF Jobs orchestration/reporting) | 2.8.0 | wheel sha256 `e70940e7dda7b2c49d5bfe521d380501322ba9b96c33745318ffd902793c5ad6`; Jobs flags/API checked 2026-12-31 | C-072, C-076, research/spikes/hf-jobs-amendment-03 |
+| HF Jobs training image | `pytorch/pytorch:2.7.1-cuda12.8-cudnn9-devel` | digest `sha256:3d614dfd422b7e43647491cbf07d6acc516c032fc49c594a94afdebd52552fb9` (Linux/amd64 registry record checked 2026-12-31; CUDA/toolchain execution still canary-gated) | C-075, D-045 |
 | GitHub Actions | checkout v7, setup-python v7, upload-artifact v7, download-artifact v8 | | C-045 |
 | Mutation testing (S-MUTATE) | mutmut 3.8.1 + closure in `python/requirements-mutate.txt` (11 pins, resolved against the toolkit lock; pytest stays 9.1.1); installed `--no-deps` on top of the lock | PyPI lookups 2026-10-31 (all exist) | D-044, research/spikes/mutmut |
 | Coverage (S-REVIEW) | GCC 13.3 `gcov` (with the compiler); coverage.py 7.17.0 (in `python/requirements-mutate.txt`) | | D-042 |
@@ -40,10 +42,10 @@ setsid nohup cmake --build ../build-core --parallel 2 > ../build-core.log 2>&1 <
 ../venv-lock/bin/python -I -m pytest -q -m "not torch and not voice and not network"   # local suite; T-P21 (network) in S-000/S-019
 # Sanitizer trees (S-005, S-006, S-009; same flags as CI)
 cmake -S . -B ../build-asan -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DSINGVST_BUILD_PLUGIN=OFF \
-  -DFETCHCONTENT_SOURCE_DIR_CATCH2="$HOME/deps/Catch2" -DSINGVST_ORT_DIR="$HOME/deps/ort" \
+  -DFETCHCONTENT_SOURCE_DIR_JUCE="$HOME/deps/JUCE" -DFETCHCONTENT_SOURCE_DIR_CATCH2="$HOME/deps/Catch2" -DSINGVST_ORT_DIR="$HOME/deps/ort" \
   -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined"
 cmake -S . -B ../build-tsan -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DSINGVST_BUILD_PLUGIN=OFF \
-  -DFETCHCONTENT_SOURCE_DIR_CATCH2="$HOME/deps/Catch2" -DSINGVST_ORT_DIR="$HOME/deps/ort" \
+  -DFETCHCONTENT_SOURCE_DIR_JUCE="$HOME/deps/JUCE" -DFETCHCONTENT_SOURCE_DIR_CATCH2="$HOME/deps/Catch2" -DSINGVST_ORT_DIR="$HOME/deps/ort" \
   -DCMAKE_CXX_FLAGS="-fsanitize=thread -fno-omit-frame-pointer"
 cmake --build ../build-asan --parallel 2 && ctest --test-dir ../build-asan --output-on-failure -R "<tests of the step>"
 cmake --build ../build-tsan --parallel 2 && TSAN_OPTIONS="suppressions=$PWD/tools/tsan.supp halt_on_error=1" \
@@ -86,4 +88,3 @@ clone`, `cmake -S . -B build …` and `cmake --build build --config Release --pa
 checked by `cmake/Dependencies.cmake`. Outputs: `build/plugin/SingVst_artefacts/Release/VST3/Sing VST.vst3` (copy the whole
 bundle to a folder your DAW scans for VST3 plug-ins), `build/plugin/SingVst_artefacts/Release/Standalone/`, and
 `build/cli/singvst-render` (`.exe` on Windows; `build/cli/Release/` with the Visual Studio generator).
-

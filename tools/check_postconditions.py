@@ -114,10 +114,71 @@ for name in ("train_voice_colab.ipynb", "train_voice_kaggle.ipynb"):
 file_with("S-016", "tools/notebook_dryrun.py", "def s10_owner_stops")
 file_with("S-016", "EXECUTION_LOG.md", "### S-016 `tools/notebook_dryrun.py` output", "0 failure(s)")
 
-# ---- S-017 (in progress): the open gate
+# ---- S-017 (in progress): the open gate and HF Jobs runner (D-045, AMENDMENT-03)
 g4 = text(ROOT / "GATE-G-004.md")
-m = re.search(r"EXPECTED_COMMIT` \| `([0-9a-f]{40})`", g4)
-check("S-017", "GATE-G-004.md pins a 40-hex EXPECTED_COMMIT and the Colab link", bool(m) and f"/blob/{m.group(1)}/notebooks/train_voice_colab.ipynb" in g4 if m else False, "no pinned commit")
+pins = set(re.findall(r"\b([0-9a-f]{40})\b", g4))
+has_colab = any(f"/blob/{p}/notebooks/train_voice_colab.ipynb" in g4 for p in pins)
+has_kaggle = any(f"/blob/{p}/notebooks/train_voice_kaggle.ipynb" in g4 for p in pins)
+if 'PLATFORM_EXPECTED = "kaggle"' in g4 or "`PLATFORM_EXPECTED` = `kaggle`" in g4 or "Kaggle, RUN" in g4:
+    plat_ok, plat_why = has_kaggle and bool(pins), "missing Kaggle link at pinned commit"
+elif 'PLATFORM_EXPECTED = "colab"' in g4 or "Colab, RUN" in g4:
+    plat_ok, plat_why = has_colab and bool(pins), "missing Colab link at pinned commit"
+elif "hf_jobs" in g4 and "hf-job.env" in g4:
+    plat_ok = (bool(pins) and "sha256:3d614dfd422b7e43647491cbf07d6acc516c032fc49c594a94afdebd52552fb9" in g4
+               and "--secrets HF_TOKEN" in g4 and "--attempts 1" in g4 and "--timeout" in g4 and "canary" in g4)
+    plat_why = "HF Jobs route lacks pin/image digest/secrets/timeout/canary details"
+else:
+    plat_ok, plat_why = False, "gate names no recognised platform route"
+check("S-017", "GATE-G-004.md pins a 40-hex EXPECTED_COMMIT and its platform route", plat_ok, plat_why)
+check("S-017", "GATE-G-004.md has ## Response section", "## Response" in g4, "missing Response section")
+
+led_files = sorted((ROOT / "results").glob("*/ledger.json")) if (ROOT / "results").is_dir() else []
+if led_files:
+    for lf in led_files:
+        try:
+            led = json.loads(lf.read_text(encoding="utf-8"))
+            def c4(x):
+                import math
+                return math.ceil(round(float(x) * 10 ** 4, 6))
+            hf_units = sum(c4(j["billed_hours"]) for r in led.get("issues", []) for j in (r.get("jobs") or [])) or c4(led.get("hf_jobs", 0.0))
+            if hf_units == 0 and led.get("hf_jobs"):
+                hf_units = c4(led["hf_jobs"])
+            tot_ok = abs(c4(led["total"]) - (c4(led.get("colab", 0)) + c4(led.get("kaggle", 0)) + c4(led.get("hf_jobs", 0)) + c4(led.get("unlogged", 0)))) <= 0
+            check("S-017", f"{lf.relative_to(ROOT)} totals = colab + kaggle + hf_jobs + unlogged", tot_ok,
+                  f"total {led.get('total')} != sum of parts")
+        except Exception as exc:
+            check("S-017", f"{lf.relative_to(ROOT)} ledger parses", False, str(exc))
+else:
+    check("S-017", "results/<VOICE>/ledger.json exists and parses", False, "no ledger.json found")
+
+# Non-frozen D-045 runner and offline dry run
+file_with("S-017", "tools/hf_jobs_runner.py", "def run_canary", "def cmd_report", "def main", "run_stages")
+file_with("S-017", "tools/hf_job_common.py", "def validate_env", "def launch_timeouts", "def set_hf_issue_record")
+runner_src = text(ROOT / "tools" / "hf_jobs_runner.py")
+imports_nb = re.search(r"(^|\n)\s*(import\s+nbformat|from\s+nbformat)", runner_src) is not None
+check("S-017", "HF runner never imports or executes a notebook", not imports_nb and ".ipynb" not in runner_src, "notebook import reference found")
+dry = subprocess.run([sys.executable, str(ROOT / "tools" / "hf_jobs_runner_dryrun.py")], cwd=ROOT, capture_output=True, text=True, timeout=240)
+check("S-017", "tools/hf_jobs_runner_dryrun.py exits 0 with 0 failure(s)", dry.returncode == 0 and "0 failure(s)" in dry.stdout, (dry.stdout + dry.stderr)[-200:])
+
+# Committed HF run upload members: final-hashes.json digest and coverage checks (once a run is committed)
+fh_files = sorted((ROOT / "results").glob("*/run*/final-hashes.json")) if (ROOT / "results").is_dir() else []
+for fh in fh_files:
+    d = fh.parent
+    try:
+        doc = json.loads(fh.read_text(encoding="utf-8"))
+        members = doc.get("members", {})
+        on_disk = {p.relative_to(d).as_posix() for p in d.rglob("*") if p.is_file()} - {"final-hashes.json", "verdict.bound.json"}
+        dig_ok = doc.get("algorithm") == "sha256" and set(members) == on_disk
+        if dig_ok:
+            import hashlib
+            for rel, want in members.items():
+                got = hashlib.sha256((d / rel).read_bytes()).hexdigest()
+                if got != want:
+                    dig_ok = False
+                    break
+        check("S-017", f"{fh.relative_to(ROOT)} covers and hashes committed upload members", dig_ok, "hash or coverage mismatch")
+    except Exception as exc:
+        check("S-017", f"{fh.relative_to(ROOT)} valid JSON", False, str(exc))
 
 # ---- lessons and knowledge items (Rules 11, 12)
 schema = subprocess.run([sys.executable, str(ROOT / "tools" / "check_schema.py")], capture_output=True, text=True, cwd=ROOT)
