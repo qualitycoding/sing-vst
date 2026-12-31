@@ -455,7 +455,7 @@ stated model licence, so the owner decides at G-004 whether to use it; otherwise
 dryest subset). `prepare --dereverb` is the only switch. audio-separator 0.47.0 requires numpy ≥ 2 and RVC's requirement
 file numpy < 2, so the two cannot share a venv (C-066): the notebook installs it in its own venv (D-035 §Notebook
 environment) and `prepare.dereverb(in_dir, out_dir)` runs one subprocess `[os.environ["SINGVST_SEPARATOR_PYTHON"], "-c",
-`<script>`] (variable unset → `RuntimeError`) whose script, for each sorted `*.wav` `f` of `in_dir`, does exactly
+<script>]` (variable unset → `RuntimeError`) whose script, for each sorted `*.wav` `f` of `in_dir`, does exactly
 `from audio_separator.separator import Separator` (once), `s = Separator(output_dir=str(out_dir),
 output_single_stem="noreverb")` and `s.load_model(model_filename="dereverb_mel_band_roformer_anvuew_sdr_19.1729.ckpt")`
 (once), then `s.separate(str(f), custom_output_names={"noreverb": f.stem})`, which writes `out_dir/<f.stem>.wav` (stem
@@ -514,7 +514,7 @@ Code compiles with GCC ≥ 11 and MSVC 2022 (no `<format>`, `<print>`, `std::exp
 the notebook builds the CLI with the hosted image's compiler, R-023); S-010 checks it with a `g++-11` build of
 `singvst-render`. Private helpers and private headers live in `core/src/` (never `core/include/singvst/`, whose files are all frozen;
 T-060). Each core step adds `core/src/<module>.cpp` for its header and **deletes the matching definitions from
-core/src/stubs.cpp`** in the same commit (`core/CMakeLists.txt` globs `src/*.cpp`, so a duplicate definition is a link
+`core/src/stubs.cpp`** in the same commit (`core/CMakeLists.txt` globs `src/*.cpp`, so a duplicate definition is a link
 error, not a silent override). The plugin step replaces `plugin/PluginProcessor.cpp` and adds `plugin/PluginEditor.*`; the
 CLI step replaces `cli/main.cpp`; Python steps replace the bodies in `python/singvst_train/*.py` without touching any
 signature or docstring (T-P27). Helpers in those modules are named with a leading underscore, no new upper-case module constants
@@ -794,7 +794,7 @@ method in cuda mode; argv verified in C-057); (10) `rvc-files`; (10a) the Memory
 else the cell stops (`owner:` "checkpoint unreadable; delete logs/<exp> to restart this run" — on Kaggle "answer `prune:
 <exp>`", which the next GATE-G-004.md turns into `PRUNE = "<exp>"`, the one-shot skip of the Parameters cell; a RUN is
 pruned at most once, so when `WORKING/pruned-<exp>` already exists the Kaggle line says instead "answer `switch-platform:
-colah`"; R-102, R-112); after the check both are copied to
+cola`"; R-102, R-112); after the check both are copied to
 `.bak`; then run the JSON argv printed by `rvc-train-command` (RVC resumes from `logs/<exp>` automatically, C-047, C-061;
 no retrieval index is trained — the converter does not use it, D-012); after it exits, in a session that started with a
 checkpoint: the G checkpoint's `"iteration"` must be ≥ `e0` (a restart from the pretrained model saves lower epochs),
