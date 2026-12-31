@@ -32,7 +32,7 @@ Verdicts (counted from the tables below): **confirmed** 25 · **falsified** 4 ·
 | D-008 | TIGER's files fill the four guide roles. | C-036 spike tiger-guide; pack stage run for real with stand-ins (S-016) | confirmed | — |
 | D-010 | JUCE's PositionInfo gives ppq/bpm/isPlaying each block. | T-055, T-057 | confirmed | — |
 | D-012 | The prior noise is RVC's only random draw, so `rnd` alone makes the converter deterministic (C-003). | ../rvc infer/module/models.py SineGen.forward calls torch.randn_like | **falsified** (handled in S-013; contract text corrected by D-043; residual sound risk R-118) | L-20261030T234148Z-rvc-has-two-noise-sources, K-20261024T151050Z-rvc-sinegen-noise, D-043 |
-| D-012 | 48k RVC synth hop is 480 from upsample rates 10,6,2,2,2 (C-048). | configs/v2/48k.json [12,10,2,2] | **falsified** in detail (product 480 holds) | L-20261030T234151Z-claim-detail-not-cross-checked-with-config, K-20261024T151050Z-c-048-rvc-48k-upsample-rates |
+| D-012 | 48k RVC synth hop is 480 from upsample rates 10,6,2,2,2 (C-048). | configs/v2/48k.json [12,10,2,2] | **falsified** in detail (product 480 holds) | L-20261030T234151Z-claim-detail-not-cross-checked-with-config, K-20261030T234152Z-c-048-rvc-48k-upsample-rates |
 | D-013 | Limits 5000 notes / 900 s before any engine runs. | T-069, T-070 | confirmed | — |
 | D-016 | Colab/Kaggle sessions last ≤ 12 h with unpublished limits (C-017, C-019). | C-017 corroborated; C-019 single-source | unverifiable (owner's platform) | R-002, R-008 |
 | D-017 | Resemblyzer/Whisper APIs as named; procedure computable. | S-015 dry run with stand-ins of the real names (C-058, C-059); real models only in the notebook | confirmed (API names); values → G-001 | T-P20 |
