@@ -216,14 +216,19 @@ def s03_launch_timeouts():
 def s04_ledger_replay():
     repo_led = json.loads((ROOT / "results" / "myvoice" / "ledger.json").read_text(encoding="utf-8"))
     norm = C.normalise_ledger_totals(repo_led)
-    assert norm["hf_jobs"] == 0.0 and len(norm["issues"]) == len(repo_led["issues"])
+    assert len(norm["issues"]) == len(repo_led["issues"])
     assert abs((norm["colab"] + norm["kaggle"] + norm["hf_jobs"] + norm["unlogged"]) - norm["total"]) < 1e-9
+    # Live ledger totals must equal its own replayed totals (values evolve as real Jobs are recorded).
+    live_rep = C.replay_ledger(repo_led["issues"])
+    for _k in ("colab", "kaggle", "hf_jobs", "unlogged", "total"):
+        assert abs(norm[_k] - C.dec4(live_rep["units"][_k])) < 1e-9, _k
 
+    # Fixed-vector synthetic scenario runs on an isolated empty baseline, independent of live repo history.
     switch_rec = {
         "issue": "run2.3", "run": 2, "platform": "kaggle", "switch_to": "hf_jobs", "prior": 0.0,
         "platform_hours": 0.0, "versions": [{"no_gpu": True}], "unverified": False,
     }
-    led = json.loads(json.dumps(norm))
+    led = {"colab": 0.0, "kaggle": 0.0, "hf_jobs": 0.0, "unlogged": 0.0, "total": 0.0, "issues": []}
     led["issues"] = led["issues"] + [switch_rec]
     led = C.normalise_ledger_totals(led)
     assert led["issues"][-1]["switch_to"] == "hf_jobs" and led["total"] == 0.0 and led["hf_jobs"] == 0.0
