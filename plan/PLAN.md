@@ -1,5 +1,5 @@
 <!-- STATUS: READY -->
-**Status: READY** · profiles `software`, `computational` · claims 69 (corroborated 4, single-source 4, verified 61) · tests: C++ core 61, C++ plugin 6, Python 30 IDs, CI-only 1 (T-059) · steps 25 · gates 5 · risks 121 (Critical 15, High 30, Low 27, Medium 49) · pre-mortem rounds 7 · figures 0 (D-032) · assumption audit confirmed 25, falsified 4, unverifiable 11 · reviews 0/3 done (S-REVIEW, S-ADVERSARIAL, S-MUTATE) · protocol v3.6 (D-041)
+**Status: READY** · profiles `software`, `computational` · claims 74 (corroborated 4, single-source 4, verified 66) · tests: C++ core 61, C++ plugin 6, Python 30 IDs, CI-only 1 (T-059) · steps 25 · gates 5 · risks 133 (Critical 15, High 36, Low 28, Medium 54) · pre-mortem rounds 8 · figures 0 (D-032) · assumption audit confirmed 27, falsified 5, unverifiable 16 · reviews 0/3 done (S-REVIEW, S-ADVERSARIAL, S-MUTATE) · protocol v3.6 (D-041)
 
 # Execution plan — sing-vst
 
@@ -554,33 +554,36 @@ Defaults for every step unless the step says otherwise:
 - Tier: Sonnet
 - Profile: computational
 - Depends on: S-016, S-011
-- Inputs: G-004 response; notebooks
+- Inputs: G-004 response; notebooks or the D-045 standalone HF Jobs runner
 - Actions: 
   1. Halt at G-004: write `GATE-G-004.md` (plan/GATES.md) and end the turn with the gate message.
-  1a. `GATE-G-004.md` gives the commit-pinned notebook URLs, the attestation sentence of D-035 and the Parameters-cell
-     values (`VOICE` = `myvoice` unless the owner names one, `RUN` = 1 for the first G-004 issue and the previous `RUN` + 1
-     after each G-001 `retrain` and each `switch-platform` response — `failed:`, `owner-fixed:`, `prune:` and
-     post-`raise-budget-to` re-issues keep `RUN` (D-035, R-053), the `RESUME` rule of D-035 (True exactly when an earlier Kaggle version of this voice has a `state.tar` in its output;
-     the owner applies it), `PLATFORM_EXPECTED` (`"colab"` for the voice's first issue — the owner asked for a Google GPU, A-016; the owner
-     who wants Kaggle answers `switch-platform: kaggle` with `budget-voice: none` before running — then the platform of the previous
-     issue, or the other one after `switch-platform`), `PRIOR_VOICE_GPU_HOURS` = `results/<VOICE>/ledger.json` `total`
-     minus the ledger's `colab` or `kaggle` value for `PLATFORM_EXPECTED` (D-035 §Voice ledger; 4 decimals; 0.0 with no
-     ledger), `KILLED_HOURS = 0.0` with the rule for adding killed versions, the ledger's current figure for
-     `PLATFORM_EXPECTED`, `PRUNE` = the `<exp>` of a `prune:` response for its re-issue, else `""`; `EXPECTED_COMMIT` = `git rev-parse
-     HEAD` of the impl branch when GATE-G-004.md is written (after S-016's last save and every later notebook fix) — except
-     that `owner-fixed:` and `prune:` re-issues repeat the previous issue's `EXPECTED_COMMIT` unchanged, `DEREVERB`, `EPOCHS`, `SPEAKER_ID` and `GUIDE` — for a new RUN the D-035 defaults (`GUIDE`
-     per the G-005 answer) or the values a `retrain` response names, and for every re-issue that keeps `RUN` (`failed:`,
-     `owner-fixed:` including `params`, `prune:`, `raise-budget-to`) exactly the values of that RUN's first GATE-G-004.md,
-     so `params.json` still matches); the response reports the values used.
-  2. After the owner runs the notebook, they attach `upload-run<RUN>.tar` and paste its `sha256sum` line (D-035); the
-     implementer finds the attachment by name — `find / \( -path /proc -o -path /sys \) -prune -o -name
+  1a. `GATE-G-004.md` gives the commit-pinned notebook URLs or D-045 HF Jobs launch/configuration, the attestation sentence
+     and parameter values (`VOICE` = `myvoice` unless the owner names one, `RUN` = 1 for the first G-004 issue and the
+     previous `RUN` + 1 after each G-001 `retrain` and each `switch-platform` response — `failed:`, `owner-fixed:`, `prune:`
+     and post-`raise-budget-to` re-issues keep `RUN` (D-035, R-053); `RESUME` follows D-035 on notebooks and D-045's
+     durable-manifest rule on HF Jobs; `PLATFORM_EXPECTED` = `"colab"` for the voice's first issue (A-016), otherwise the
+     previous issue's platform or the target of `switch-platform`, including `"hf_jobs"`;
+     `PRIOR_VOICE_GPU_HOURS` = `results/<VOICE>/ledger.json` `total` minus the ledger's value for `PLATFORM_EXPECTED`
+     (`colab`, `kaggle` or `hf_jobs`, with missing `hf_jobs` = 0.0; 4 decimals; 0.0 with no ledger); on HF Jobs
+     `PRIOR_HF_JOB_HOURS` = the ledger's current `hf_jobs`, `KILLED_HOURS` = 0.0, `PRUNE` = "", and
+     `JOB_TIMEOUT_SECONDS`/`SELF_STOP_SECONDS` follow D-045's remaining-budget formula; on Kaggle `KILLED_HOURS` and
+     `PRUNE` follow their existing rules; the ledger's current figure for `PLATFORM_EXPECTED` is stated; `EXPECTED_COMMIT`
+     = `git rev-parse HEAD` of the impl branch when GATE-G-004.md is written (after S-016's last save and every later
+     notebook/runner fix) — except that `owner-fixed:` and `prune:` re-issues repeat the previous issue's pin unchanged;
+     `DEREVERB`, `EPOCHS`, `SPEAKER_ID` and `GUIDE` for a new RUN use the D-035 defaults or a `retrain` response, and every
+     re-issue that keeps `RUN` repeats that RUN's first-issue values so `params.json` still matches. The response reports
+     the values used. Switching from Kaggle RUN 2 to HF Jobs starts RUN 3 with `RESUME=False` and a fresh 0-of-3
+     `failed:` allowance; it does not alter the live gate during the planning amendment itself.
+  2. After the owner runs the notebook or D-045 runner, they attach `upload-run<RUN>.tar` and paste its `sha256sum` line;
+     HF outputs are first retrieved from the private bucket with `hf buckets sync`, while `out-run<RUN>.tar` stays
+     owner-local. The implementer finds the attachment by name — `find / \( -path /proc -o -path /sys \) -prune -o -name
      'upload-run<RUN>.tar' -type f -print 2>/dev/null`, taking the hit whose SHA-256 equals the pasted line — and copies it
      to `../uploads/`; with no such hit it asks the owner to upload the tar to a new branch `upload-<VOICE>-run<RUN>-<n>`
      (`n` = 1 + the number of such branches already on `origin`) through GitHub's web interface (plan/GATES.md G-004) and
      reads it with `git fetch origin upload-<VOICE>-run<RUN>-<n> && git show FETCH_HEAD:upload-run<RUN>.tar >
-     ../uploads/upload-run<RUN>.tar` (those branches are never merged or deleted by
-     the implementer, G-002); only when both channels fail, record that in `DEVIATIONS.md` and write `BLOCKED.md`; a
-     `failed: …` response is handled as plan/GATES.md G-004 says; the notebook's last test cell is T-P20.
+     ../uploads/upload-run<RUN>.tar` (those branches are never merged or deleted by the implementer, G-002); only when both
+     channels fail, record that in `DEVIATIONS.md` and write `BLOCKED.md`; a `failed: …` response is handled as
+     plan/GATES.md G-004 says; the notebook's last test cell or runner stage 16 is T-P20.
   2a. Verify before committing (R-036, R-056; log every check in EXECUTION_LOG.md): the tar's SHA-256 equals the pasted
      line (two mismatches → `BLOCKED.md`), then extract it outside the repository;
      these equalities, each with tolerance 1e-6: `budget.json` `gpu_hours` = Σ `sessions[].gpu_hours` = `budget-voice.json`
@@ -588,27 +591,40 @@ Defaults for every step unless the step says otherwise:
      `metrics.judge(report, eval/thresholds.json)` recomputed locally equals `verdict.json` (for an invalid report:
      `verdict.json` = `{"all": false, "status": <the report's status>}`); the report provenance
      `params.voice_name` = `training.json` `voice_name` = `<VOICE>-run<RUN>`; every `budget.json` `sessions[].commit` is
-     on the impl branch (and, after a D-042 review re-issue, the archived pin is handled by D-042's `pre-fix` rule, R-120); `train` appears in some session's `stages_run` (or `stopped_by_budget` is set); `t-p20.xml`
-     exists and its outcome (pass, or a failure that D-035 §Evaluation outcome's junit rule classifies as a result) is
-     recorded as a result for G-001, never re-run (R-071, R-084), while any other outcome is handled as `failed: 16`; on
-     Kaggle, over the version lines of all of this voice's ledger records plus this response's (per-issue lists, D-035
-     §Voice ledger): every Kaggle session of the uploaded `budget.json` has a `seq` line with its `seq`, the `seq` lines
-     increase by 1 in version order (killed lines skipped), and each session's `restored_from` equals the `sha256` of the
-     line whose `seq` is one less (null when its `seq` is 1) (R-068, R-083), `killed` versions counted as unlogged hours
-     (R-095), and each Kaggle session's `killed_hours` equals the Σ of the per-version 4-decimal values of the `killed`
-     lines of its issue that precede its own `seq` line (R-095), and for a Kaggle `consent:` the response's `p` equals Σ
-     `runs` of the uploaded `budget-voice.json`; every session's recorded `prior` equals the `prior` of one of this RUN's ledger records, and the newest
-     session's equals this issue's (R-082, R-097); entries without `end` are counted with their heartbeat hours and listed in
-     GATE-G-001.md. After every G-004 response, update and commit `results/<VOICE>/ledger.json` exactly as D-035 §Voice
-     ledger says (record order, file-sourced figures, never-decreasing check, `unverified`; PK-77). `owner-fixed:` and `budget-exhausted` responses are handled as plan/GATES.md G-004 says. A failed check →
-     ask the owner for the files again (at most twice, then `BLOCKED.md`); files are never edited. GATE-G-001.md gets the
-     stage→commit table from the uploaded `commits.json` (written whenever a stage runs, so it includes evaluate; R-054).
+     on the impl branch (and, after a D-042 review re-issue, the archived pin is handled by D-042's `pre-fix` rule, R-120);
+     `train` appears in some session's `stages_run` (or `stopped_by_budget` is set); `t-p20.xml` exists and its outcome
+     (pass, or a failure that D-035 §Evaluation outcome's junit rule classifies as a result) is recorded as a result for
+     G-001, never re-run (R-071, R-084), while any other outcome is handled as `failed: 16`; on Kaggle, over the version
+     lines of all of this voice's ledger records plus this response's (per-issue lists, D-035 §Voice ledger): every Kaggle
+     session of the uploaded `budget.json` has a `seq` line with its `seq`, the `seq` lines increase by 1 in version order
+     (killed lines skipped), and each session's `restored_from` equals the `sha256` of the line whose `seq` is one less
+     (null when its `seq` is 1) (R-068, R-083), `killed` versions counted as unlogged hours (R-095), each Kaggle session's
+     `killed_hours` equals the Σ of the per-version 4-decimal values of the `killed` lines of its issue that precede its
+     own `seq` line (R-095), and for a Kaggle `consent:` the response's `p` equals Σ `runs` of the uploaded
+     `budget-voice.json`; every session's recorded `prior` equals the `prior` of one of this RUN's ledger records, and the
+     newest session's equals this issue's (R-082, R-097); entries without `end` are counted with their heartbeat hours and
+     listed in GATE-G-001.md. On HF Jobs additionally require `hf-jobs.json` and `final-hashes.json` in a `consent:`
+     upload; the manifest's `members` keys must equal the set of all other extracted regular-file upload members, and
+     every digest must match that member. Require the response's unique 24-hex job IDs in oldest-first launch order with terminal statuses
+     and positive timeouts, and compute per-job billed minutes/hours exactly as D-035 §Voice ledger (capped server-side
+     `total_secs`, zero before start, or timeout for `unavailable`). Reconcile every uploaded job record that exists
+     without requiring killed jobs to have written one: earlier Jobs must be terminal and match the response, while the
+     finalising Job may have a provisional `RUNNING` observation whose status, duration and timeout-fallback hours are
+     superseded in either direction by its later terminal response. The response, not the stage-based `budget-voice.json`, is authoritative for
+     billed HF time; the new `platform_hours` and ledger `total` must not decrease. `budget-job: none`
+     keeps the previous HF figure. After every G-004 response, update and commit `results/<VOICE>/ledger.json` exactly as
+     D-035 §Voice ledger says (replacement in place, unique job replay, file/API-sourced figures, never-decreasing check,
+     `unverified`; PK-77). `owner-fixed:` and `budget-exhausted` responses are handled as plan/GATES.md G-004 says. A failed
+     check → ask the owner for the files/report again (at most twice, then `BLOCKED.md`); files are never edited.
+     GATE-G-001.md gets the stage→commit table from the uploaded `commits.json` (written whenever a stage runs, so it
+     includes evaluate; R-054) and both stage-based and provider-billed hours.
   3. Commit the extracted files to `results/<VOICE>/run<RUN>/` (`VOICE` and `RUN` of the response and GATE-G-004.md; the
      package name `<VOICE>-run<RUN>` is checked in action 2a); before writing any new `GATE-G-004.md` or `GATE-G-001.md`,
      `git mv` the existing one to `GATE-G-00<g>.run<RUN>.<k>.md` (`RUN` of the archived issue; `k` = 1 + the number of files
      already archived for that gate and RUN), whatever the response (`failed:`, `owner-fixed:`, `prune:`,
      `switch-platform:`, `budget-exhausted`, `retrain`, `raise-budget-to`; history kept, Rule 9); never commit audio,
-     recordings or voice packages (T-062).
+     recordings or voice packages (T-062). In particular, the Kaggle RUN 2 `switch-platform: hf_jobs` response is archived
+     as `GATE-G-004.run2.3.md` with `switch_to: "hf_jobs"` in the ledger before a fresh RUN 3 gate is opened.
   4. Write `GATE-G-001.md` with the G-001 evidence (including `docs/UNVERIFIED.md` and the voice ledger; per threshold metric the verdict and
      "indeterminate" when min ≤ threshold ≤ max of `spread.json`, the `similarity_gain` spread being the per-repeat
      differences, D-017) and halt; then act on the G-001 response exactly as plan/GATES.md G-001 says — `proceed` →
@@ -620,17 +636,20 @@ Defaults for every step unless the step says otherwise:
      metrics; print(json.dumps(metrics.judge(json.load(open(sys.argv[1])), json.load(open("eval/thresholds.json"))),
      indent=1))' results/<VOICE>/run<RUN>/report.json > results/<VOICE>/run<RUN>/verdict.bound.json` and Save it beside
      the unchanged `verdict.json` (the verdict against the defaults; R-037).
-- Outputs: results/<VOICE>/run<RUN>/ — the upload tar's members committed verbatim (report.json, report.json.provenance.json, verdict.json, spread.json, ceiling.json, t-p20.xml, budget.json, training.json, budget-voice.json, commits.json, env/), results/<VOICE>/run<RUN>/verdict.bound.json (after `proceed-with-thresholds`), results/<VOICE>/ledger.json, GATE-G-004.md, GATE-G-001.md (earlier issues as GATE-G-00<g>.run<RUN>.<k>.md)
+- Outputs: results/<VOICE>/run<RUN>/ — the upload tar's members committed verbatim (report.json, report.json.provenance.json, verdict.json, spread.json, ceiling.json, t-p20.xml, budget.json, training.json, budget-voice.json, commits.json, env/, plus hf-jobs.json and final-hashes.json for HF Jobs), results/<VOICE>/run<RUN>/verdict.bound.json (after `proceed-with-thresholds`), results/<VOICE>/ledger.json, GATE-G-004.md, GATE-G-001.md (earlier issues as GATE-G-00<g>.run<RUN>.<k>.md)
 - Evidence produced: T-P20 (run by the owner); G-001 record
 - Done when: (Rule 14 post-conditions) `results/<VOICE>/run<RUN>/` holds every upload member; `report.json` has exactly
   `evaluate.REPORT_KEYS`, `spread.json` the seven metrics with five values each, `t-p20.xml` parses, `results/<VOICE>/ledger.json`
-  parses and its totals equal the D-035 §Voice ledger formulas recomputed by a command; `GATE-G-001.md` has a non-empty `## Response`;
-  and the G-001 response is recorded in `GATE-G-001.md` and, after `proceed-with-thresholds`, `verdict.bound.json`
-  is saved (action 5); `python3.12 tools/check_postconditions.py` (extended with this step's artifacts) exits 0.
+  parses with `hf_jobs` present and its totals equal the D-035 §Voice ledger formulas recomputed by a command; every HF
+  `final-hashes.json` entry matches its committed member, its key set covers exactly every other regular-file upload
+  member, and every HF response job is represented once in the ledger;
+  `GATE-G-001.md` has a non-empty `## Response`; and the G-001 response is recorded in `GATE-G-001.md` and, after
+  `proceed-with-thresholds`, `verdict.bound.json` is saved (action 5); `python3.12 tools/check_postconditions.py`
+  (extended on `impl` with this step's artifacts and the HF Jobs gate form) exits 0.
 - Checkpoint: default
 - On failure: result-pivot rules DR-10…DR-13 (record values, never tune the evaluation, halt at G-001).
 - Gate: G-004, then G-001
-- Relevant decisions/claims: D-016, D-017, A-009, A-011, A-012, A-016
+- Relevant decisions/claims: D-016, D-017, D-045, A-009, A-011, A-012, A-016
 - Lessons applied: PK-29 (L-20261009T234100, L-20261009T120011, L-20261010T000114); PK-35 (L-20261009T120003); PK-45 (L-20261009T160700, L-20261004T162210); PK-46 (L-20261009T090805)
 - Exclusive resources: none
 
@@ -640,8 +659,8 @@ Defaults for every step unless the step says otherwise:
 - Depends on: S-017
 - Inputs: G-001 record; D-026, D-030
 - Actions: write `README.md` with a `## What it does` section whose every bullet cites a test ID; install instructions
-  (copy the VST3 bundle to the user VST3 folder; COPY_PLUGIN_AFTER_BUILD is FALSE); training instructions pointing to the
-  notebooks on `main` (R-029) with the privacy rule of D-035 (R-021); a `## Limits and care` section: where the take cache
+  (copy the VST3 bundle to the user VST3 folder; COPY_PLUGIN_AFTER_BUILD is FALSE); training instructions pointing to the notebooks and the D-045 standalone HF Jobs runner on `main` (R-029)
+  with the privacy rules of D-035/D-045 (R-021, R-125, R-127); a `## Limits and care` section: where the take cache
   lives and that deleting it forfeits exact recall (R-017), short sections at constant tempo and one render per edit per
   instance (R-028), what a red T-P21 means and the owner's DR-07 procedure (R-041), and — when G-001 set thresholds — both
   verdicts and the statement that the thresholds were set after the measurement (R-037); `docs/PARAMETERS.md` generated by `tools/gen/parameters.py`, which reads `core/include/singvst/params.hpp`
