@@ -801,6 +801,54 @@ def s11_curl_toolchain_guard():
         assert called == {"tiger": 0, "session": 0}, f"setup_tiger/start_session must not run when curl missing: {called}"
 
 
+def s12_tiger_pack_nested_layout():
+    """run4.1: setup_tiger unzip command matches real nested TIGER_DS_v102_PACK/ inner zip layout and runs cleanly."""
+    import io as _io, zipfile as _zf, inspect as _insp
+    src = _insp.getsource(R.Runner.setup_tiger)
+    inner_rel = "pack/TIGER_DS_v102_PACK/Voice Library/TIGER_DS_v102.zip"
+    assert inner_rel in src and "'pack/Voice Library/TIGER_DS_v102.zip'" not in src
+
+    # Build inner zip (extracts to dsacoustic/... directly) and outer zip wrapping it under TIGER_DS_v102_PACK/
+    inner_buf = _io.BytesIO()
+    with _zf.ZipFile(inner_buf, "w", compression=_zf.ZIP_STORED) as iz:
+        iz.writestr("dsacoustic/tiger_acou.onnx", b"FAKE-ONNX-BYTES")
+        iz.writestr("character.yaml", b"name: tiger\n")
+    inner_bytes = inner_buf.getvalue()
+    outer_buf = _io.BytesIO()
+    with _zf.ZipFile(outer_buf, "w", compression=_zf.ZIP_STORED) as oz:
+        oz.writestr("TIGER_DS_v102_PACK/readme.txt", b"fixture")
+        oz.writestr("TIGER_DS_v102_PACK/Voice Library/TIGER_DS_v102.zip", inner_bytes)
+    outer_bytes = outer_buf.getvalue()
+
+    class FakeTigRunner:
+        def __init__(self, root):
+            self.root = root
+            self.ran = []
+        def archived(self, key, vb, names, download):
+            vb.mkdir(parents=True, exist_ok=True)
+            (vb / "TIGER_DS_v102_PACK.zip").write_bytes(outer_bytes)
+        def sh_ok(self, cmd, cwd):
+            self.ran.append(cmd)
+            cp = subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True)
+            assert cp.returncode == 0, f"cmd failed rc={cp.returncode}: {cmd}\n{cp.stderr}"
+
+    orig_sha = C.sha256_file
+    C.sha256_file = lambda p: C.TIGER_SHA256  # offline fixture bypasses network download hash only
+    try:
+        with tempfile.TemporaryDirectory(prefix="hf-dry-tiger-") as tmp_s:
+            fake = FakeTigRunner(Path(tmp_s))
+            R.Runner.setup_tiger(fake)
+            vb = Path(tmp_s) / "voicebank"
+            assert (vb / "tiger" / "dsacoustic" / "tiger_acou.onnx").read_bytes() == b"FAKE-ONNX-BYTES"
+            assert (vb / "tiger" / "character.yaml").is_file()
+            assert len(fake.ran) == 1 and inner_rel in fake.ran[0]
+            # Second call is a no-op once tiger_acou.onnx exists (resumed run skips re-unzip)
+            R.Runner.setup_tiger(fake)
+            assert len(fake.ran) == 1
+    finally:
+        C.sha256_file = orig_sha
+
+
 SCENARIOS = [
     ("config validation (code 1 rules and HF_JOB_TIMEOUT check)", s01_env_validation),
     ("billed-minute accounting vectors and budget-job line grammar", s02_billing_vectors_and_lines),
@@ -813,6 +861,7 @@ SCENARIOS = [
     ("stage error codes, budget: no checkpoint, self-stop and code 80", s09_failure_codes_and_budget_paths),
     ("log redaction of TOKEN/SECRET env values and report CLI exit codes", s10_redaction_and_cli_report),
     ("missing curl stops with owner: 4 before setup_tiger and start_session", s11_curl_toolchain_guard),
+    ("TIGER pack nested inner zip path extracts tiger/dsacoustic/tiger_acou.onnx", s12_tiger_pack_nested_layout),
 ]
 
 
