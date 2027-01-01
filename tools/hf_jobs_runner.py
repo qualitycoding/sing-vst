@@ -974,16 +974,16 @@ class Runner:
 
         def dl_rmvpe():
             hf_env()
-            self.sh_ok(f"{q(str(hf))} download lj1995/VoiceConversionWebUI rmvpe.pt --revision {rev} --local-dir assets/rmvpe", rvc)
+            self.sh_ok(f'{q(str(hf))} download lj1995/VoiceConversionWebUI rmvpe.pt --revision {rev} --local-dir assets/rmvpe', rvc)
 
         def dl_pretrained():
             hf_env()
-            self.sh_ok(f'{q(str(hf))} download lj1995/VoiceConversionWebUI --revision {rev} --include "pretrained/*" --max-workers 2 --local-dir assets', rvc)
-            self.sh_ok(f'{q(str(hf))} download lj1995/VoiceConversionWebUI --revision {rev} --include "pretrained_v2/*" --max-workers 2 --local-dir assets', rvc)
+            self.sh_ok(f'{q(str(hf))} download lj1995/VoiceConversionWebUI --revision {rev} --include "pretrained/*" --local-dir assets', rvc)
+            self.sh_ok(f'{q(str(hf))} download lj1995/VoiceConversionWebUI --revision {rev} --include "pretrained_v2/*" --local-dir assets', rvc)
 
         def dl_mute():
             hf_env()
-            self.sh_ok(f"{q(str(hf))} download lj1995/VoiceConversionWebUI mute.zip --revision {rev} --local-dir .model-downloads "
+            self.sh_ok(f'{q(str(hf))} download lj1995/VoiceConversionWebUI mute.zip --revision {rev} --local-dir .model-downloads '
                        "&& python -m zipfile -e .model-downloads/mute.zip logs", rvc)
 
         self.archived("hubert_base", rvc, ("assets/hubert_base",), dl_hubert)
@@ -1047,7 +1047,7 @@ class Runner:
             self.archived("tiger", vb, ("TIGER_DS_v102_PACK.zip",), download)
             if C.sha256_file(vb / "TIGER_DS_v102_PACK.zip") != C.TIGER_SHA256:
                 raise RuntimeError("TIGER pack SHA-256 mismatch (DR-02: never update hash to match)")
-            self.sh_ok(f"python -m zipfile -e TIGER_DS_v102_PACK.zip pack && python -m zipfile -e 'pack/Voice Library/TIGER_DS_v102.zip' tiger", vb)
+            self.sh_ok(f"python -m zipfile -e TIGER_DS_v102_PACK.zip pack && python -m zipfile -e 'pack/TIGER_DS_v102_PACK/Voice Library/TIGER_DS_v102.zip' tiger", vb)
 
     def real_setup(self) -> None:
         self.check_repo_pin()
