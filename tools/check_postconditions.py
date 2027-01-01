@@ -203,6 +203,39 @@ check("S-018", "THIRD_PARTY_NOTICES.md ^## count matches 6 expected components a
 file_with("S-018", "tools/gen/parameters.py", "params.hpp", "kParams")
 file_with("S-018", "README.md", "Limits and care")
 
+# ---- S-REVIEW report (Rule 14 artifact; exit-0 conditions independent of D-044 budget gate)
+cr_path = ROOT / "reviews/CODE_REVIEW.md"
+cr = text(cr_path)
+check("S-REVIEW", "reviews/CODE_REVIEW.md exists and has four area sections",
+      bool(cr) and all(h in cr for h in ("## 1. ", "## 2. ", "## 3. ", "## 4. ")) and "## Findings" in cr, "missing section")
+cr_rows = [l for l in cr.splitlines() if l.startswith("| F-")]
+def row_ok(l):
+    cells = [c.strip() for c in l.strip().strip("|").split("|")]
+    if len(cells) < 5:
+        return False
+    sev_ok = cells[1] in ("Low", "Medium", "High", "Critical")
+    loc_ok = re.search(r"\S+:\d+", cells[2]) is not None
+    ref_ok = ("R-" in cells[-1]) or re.search(r"\b[0-9a-f]{40}\b", cells[-1]) is not None
+    return sev_ok and loc_ok and ref_ok
+check("S-REVIEW", "CODE_REVIEW findings rows all have severity, file:line and fix commit or R-###, none Critical/High",
+      len(cr_rows) >= 5 and all(row_ok(l) for l in cr_rows) and not any(("| High |" in l or "| Critical |" in l) for l in cr_rows),
+      f"{len(cr_rows)} finding rows")
+check("S-REVIEW", "CODE_REVIEW quotes measured coverage command and states no open Critical/High",
+      "coverage run --include=" in cr and "No Critical or High finding is open" in cr, "coverage command or severity statement missing")
+
+# ---- S-ADVERSARIAL report and probe outputs (Rule 14 artifact)
+ar_path = ROOT / "reviews/ADVERSARIAL_REVIEW.md"
+ar = text(ar_path)
+adv_rows = [l for l in ar.splitlines() if l.startswith("| B-")]
+check("S-ADVERSARIAL", "ADVERSARIAL_REVIEW.md has boundary rows naming probe script, output file and verdict",
+      len(adv_rows) >= 12 and all(len(l.strip().strip("|").split("|")) >= 6 for l in adv_rows)
+      and ("Open Critical breaks: 0" in ar) and ("Open High breaks: 0" in ar), f"{len(adv_rows)} boundary rows")
+adv_out = sorted((ROOT / "research/spikes/adversarial/outputs").glob("*.txt")) if (ROOT / "research/spikes/adversarial/outputs").is_dir() else []
+check("S-ADVERSARIAL", "all committed adversarial probe outputs (>=13) exist and are non-empty",
+      len(adv_out) >= 13 and all(f.stat().st_size > 0 for f in adv_out), f"{len(adv_out)} output files")
+check("S-ADVERSARIAL", "confirmed latest_weights break links to fix commit and proposed test / R-###",
+      "6816a0aaf1ce2ee6ef37633d3fe6176b88ace61b" in ar and "PROP-WEIGHTS-1" in ar and "R-121" in ar, "missing break linkage")
+
 # ---- lessons and knowledge items (Rules 11, 12)
 schema = subprocess.run([sys.executable, str(ROOT / "tools" / "check_schema.py")], capture_output=True, text=True, cwd=ROOT)
 check("all", "lessons/ and knowledge/ pass tools/check_schema.py", schema.returncode == 0, schema.stdout.strip()[-200:])
