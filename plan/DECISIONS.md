@@ -794,7 +794,7 @@ method in cuda mode; argv verified in C-057); (10) `rvc-files`; (10a) the Memory
 else the cell stops (`owner:` "checkpoint unreadable; delete logs/<exp> to restart this run" — on Kaggle "answer `prune:
 <exp>`", which the next GATE-G-004.md turns into `PRUNE = "<exp>"`, the one-shot skip of the Parameters cell; a RUN is
 pruned at most once, so when `WORKING/pruned-<exp>` already exists the Kaggle line says instead "answer `switch-platform:
-colab`"; R-102, R-112); after the check both are copied to
+cola`"; R-102, R-112); after the check both are copied to
 `.bak`; then run the JSON argv printed by `rvc-train-command` (RVC resumes from `logs/<exp>` automatically, C-047, C-061;
 no retrieval index is trained — the converter does not use it, D-012); after it exits, in a session that started with a
 checkpoint: the G checkpoint's `"iteration"` must be ≥ `e0` (a restart from the pretrained model saves lower epochs),
@@ -1344,6 +1344,63 @@ v4.1 is not adopted.
    notebooks/frozen files/thresholds/interfaces/manifest/workflows, and leaves `gen` and `plan/` edits to this planning
    amendment only. Risk links: R-128 (toolchain/canary coverage) and R-130 (partial-state resume) mitigations tightened;
    no new risk ID needed (premortem/round-9.md).
+
+### D-047 Amendment 05: TIGER inner zip layout and fresh HF Jobs RUN 5 after pre-budget `failed:` (plan/AMENDMENT-05.md)
+**Context.** On the RUN 4 `hf_jobs` `t4-small` gate (commit `b4bca3fb`, pin `da968010`), RUN 4 canary `6b3790ed8ed4b5948fa32f82`
+passed (`COMPLETED`, 391 s = 0.1167 h). Full run `6b37985096fdc27e8a66080c` downloaded `TIGER_DS_v102_PACK.zip` with `curl`
+successfully and passed the pinned DR-02 SHA-256 check, then failed (`failed: 17 command failed (rc 1)`, `ERROR`, 383 billable s
+= 0.1167 h): `python -m zipfile -e TIGER_DS_v102_PACK.zip pack` succeeded but the next command used inner path
+`pack/Voice Library/TIGER_DS_v102.zip`, which does not exist. Owner submitted formal
+`failed: 17 command failed (rc 1): python -m zipfile -e TIGER_DS_v102_PACK.zip pack && python -m zipfile -e 'pack/Voice Library/TIGER_DS_v102.zip' tiger`
+with `budget-job: 6b3790ed8ed4b5948fa32f82 COMPLETED 391 3600` and `budget-job: 6b37985096fdc27e8a66080c ERROR 383 36000`.
+Ledger `run4.1` was committed FIRST on `impl` (`64a5e22`, `hf_jobs = total = 0.8835` h) and the responded gate was archived as
+`GATE-G-004.run4.1.md` (`d5f65fe`, pre-`## Response` bytes unchanged, verbatim `failed:` response — RUN 4 archived `failed:`
+count is now 1). Implementer fixed the non-frozen runner path on `impl` (`a96ac250`: inner path
+`pack/TIGER_DS_v102_PACK/Voice Library/TIGER_DS_v102.zip`) and added dryrun `s12_tiger_pack_nested_layout` (`d423de64`, 12
+scenarios 0 failures, `tools/test_hf_jobs_runner.py` 12 passed, all frozen manifest 93/93 OK).
+
+1. **Verified archive layout (HTTP Range central-directory read of the published release zip; DR-02 hash unchanged).**
+   Outer `TIGER_DS_v102_PACK.zip` (565,986,049 bytes) has exactly 7 central-directory entries, all under top-level folder
+   `TIGER_DS_v102_PACK/`; the inner zip is at `TIGER_DS_v102_PACK/Voice Library/TIGER_DS_v102.zip` (stored method, size
+   563,479,943 B compressed payload). The inner zip has 53 entries rooted directly at `dsacoustic/`, `dsvocoder/`, etc.
+   (`dsacoustic/tiger_acou.onnx`, `dsvocoder/tgm_hifigan.onnx`, `dsacoustic/phonemes.txt`, `dsacoustic/tiger_fresh.emb` all
+   present — matching every path `b_pack` passes; `dsconfig.yaml` sits at inner root so `depth_from_dsconfig`'s existing
+   OSError fallback of `0.4` applies unchanged). Extracting inner zip into `voicebank/tiger` therefore produces
+   `tiger/dsacoustic/tiger_acou.onnx` exactly as `setup_tiger` checks. `TIGER_URL` and `TIGER_SHA256` stay pinned (DR-02).
+
+2. **Pre-budget unresumable root after a formal `failed:` on `hf_jobs`.** `setup_tiger` runs inside `real_setup()` BEFORE
+   `start_session()` (which is the first writer of `out/budget.json` via `write_budget()`). The failed Job left
+   `/output/run4/params.json`, `run4/out/env/` and an immutable run manifest in `run4/jobs/` (and `run4/hf-jobs.json` with
+   `resumable: false`), but no `run4/out/budget.json`. Under D-045's durable-manifest rule (R-130) on that layout BOTH
+   `RESUME=False` (`run_root_state or prior_runs`) and `RESUME=True` (`resumable` false / missing `out/budget.json`) stop with
+   `owner: 3`. S-017 action 1a normally keeps `RUN` on a `failed:` re-issue; overriding that here via amendment (D-046
+   precedent) is required so R-130's "never silently starts from scratch" guarantee and `check_resume_and_register` remain
+   byte-for-byte untouched. When a formal `failed:` response on `hf_jobs` is archived and `/output/run<RUN>` is verified (by
+   this pre-budget layout, or otherwise reported by `owner: 3` on both `RESUME` settings) to be unresumable, the implementer:
+   (a) has already ledgered the response's Jobs FIRST via `C.set_hf_issue_record` (issue = archive stem, here `run4.1`) and
+   archived the gate to `GATE-G-004.run<RUN>.<k>.md` with verbatim `## Response` (`run4.1`); (b) opens a **fresh `RUN` =
+   previous `RUN` + 1 on `hf_jobs`** (here **`RUN=5`**) with `RESUME=False`, fresh `0-of-3` `failed:` and `0-of-2`
+   `owner-fixed:` counters, `PRIOR_HF_JOB_HOURS` = live ledger `hf_jobs` (`0.8835`), `PRIOR_VOICE_GPU_HOURS` = ledger `total`
+   − ledger `hf_jobs` (`0.0`), `KILLED_HOURS=0.0`, `PLATFORM_EXPECTED=hf_jobs`, fixed non-RUN params repeated from RUN 4's
+   first issue (`VOICE=myvoice`, `DEREVERB=False`, `EPOCHS=200`, `SPEAKER_ID=0`, `GUIDE=tiger`, `PRUNE=`), `--flavor t4-small`
+   on both canary and full run (same flavour as the prior RUN's passed canary; D-045 flavour availability check still applies),
+   and `EXPECTED_COMMIT` = current `impl` HEAD when the gate is written (after merge and any `impl` reconciliation commits;
+   never `owner-fixed:` pin-preservation on an amendment fresh-RUN gate). No bucket file under `run3/`, `run4/` or elsewhere
+   may be deleted or edited by the owner or runner to force this transition; `check_resume_and_register` is NOT modified.
+
+3. **Canary, `report` and budget continuity for RUN 5.** Fresh RUN 5 `t4-small` canary is mandatory first (canary timeouts
+   `3600`/`1800` in `hf-job.env` last two lines AND shell exports, `MSYS_NO_PATHCONV=1`, labels `singvst_voice=myvoice` and
+   `singvst_run=5` — shell `RUN` export must also be `"5"` so label matches `hf-job.env`), `canary.json` `passed:true` and
+   `tools.curl` verified before full run. Canary-only `report --voice myvoice --run 5` runs BEFORE full launch; full
+   timeouts refreshed with `effective_spent = ledger total (0.8835) + units/10000.0` (normal result `36000`/`32400`). Section 7
+   `report` checkout pin = the new `EXPECTED_COMMIT` (which contains ledger `run4.1`), so `prior_ids` includes all eight
+   ledgered HF Jobs (the six RUN 3 Jobs plus `6b3790ed8ed4b5948fa32f82` and `6b37985096fdc27e8a66080c` — never pass any of them
+   to RUN 5 `report`; the `singvst_run=5` server filter excludes them too). Shared 20-hour A-015 budget is not reset (0.8835 h
+   spent → 19.1165 h remaining before RUN 5 canary). Shared bucket `voicebank/` and `assets-archive/` are outside
+   `/output/run5` and untouched by the RUN-5 `RESUME=False` run-root guard: `archived` may reuse the cached, hash-verified
+   `TIGER_DS_v102_PACK.zip` and `setup_tiger` re-extracts cleanly into `pack/` and `tiger/`. Protocol stays v3.6 (D-041);
+   frozen files, notebooks, thresholds, interfaces, manifest and workflows are untouched; no re-freeze needed. Cold read pass 18
+   and pre-mortem round 10 on changed items record no new risk IDs (R-130 explicitly preserved; R-128 closed by AM-04).
 
 ## Decision rules (if → then)
 
