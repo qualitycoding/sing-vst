@@ -236,6 +236,18 @@ check("S-ADVERSARIAL", "all committed adversarial probe outputs (>=13) exist and
 check("S-ADVERSARIAL", "confirmed latest_weights break links to fix commit and proposed test / R-###",
       "6816a0aaf1ce2ee6ef37633d3fe6176b88ace61b" in ar and "PROP-WEIGHTS-1" in ar and "R-121" in ar, "missing break linkage")
 
+# ---- S-MUTATE report artifacts (D-044 budget gate itself halts S-MUTATE; artifact rows verify report, not target pass)
+mr = text(ROOT / "reviews/MUTATION.md")
+mt_rows = [l for l in mr.splitlines() if l.startswith("| MT-")]
+check("S-MUTATE", "reviews/MUTATION.md exists with per-module table, D-044 scores and halt record",
+      bool(mr) and '## "tests to add"' in mr and "module      total killed timeout survived no_tests  score" in mr
+      and "0.716" in mr and "0.234" in mr and "HALT" in mr.upper(), "missing S-MUTATE report sections or printed table")
+check("S-MUTATE", "MUTATION.md tests-to-add rows are complete (each has test ID, mutant prefix, behaviour and suffix sets)",
+      len(mt_rows) >= 20 and all(len(l.strip().strip("|").split("|")) == 6 for l in mt_rows), f"{len(mt_rows)} MT rows")
+mo = text(ROOT / "reviews/mutate-output.txt")
+check("S-MUTATE", "reviews/mutate-output.txt holds raw tools/mutate.sh output (pip check, pytest 9.1.1, per-module scores)",
+      "No broken requirements found." in mo and "pytest 9.1.1" in mo and "== D-044 gate scope" in mo and len(mo) > 1500, "raw output missing")
+
 # ---- lessons and knowledge items (Rules 11, 12)
 schema = subprocess.run([sys.executable, str(ROOT / "tools" / "check_schema.py")], capture_output=True, text=True, cwd=ROOT)
 check("all", "lessons/ and knowledge/ pass tools/check_schema.py", schema.returncode == 0, schema.stdout.strip()[-200:])
