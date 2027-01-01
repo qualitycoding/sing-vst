@@ -907,7 +907,7 @@ class Runner:
             os.environ["SINGVST_SEPARATOR_PYTHON"] = self.environ["SINGVST_SEPARATOR_PYTHON"]
 
     def check_toolchain_and_gpu(self) -> None:
-        tools = ["nvcc", "cmake", "g++", "ffmpeg"]
+        tools = ["nvcc", "cmake", "g++", "ffmpeg", "curl"]
         missing = [t for t in tools if shutil.which(t) is None]
         if missing:
             raise OwnerError(4, f"missing required toolchain executable(s) on PATH: {', '.join(missing)}")
@@ -1269,7 +1269,7 @@ def _real_canary_probe(runner: "Runner", paths: Paths) -> dict[str, Any]:
     runner.build_training_venv()
     runner.check_toolchain_and_gpu()
     tool_versions = {}
-    for t, flag in (("nvcc", "--version"), ("cmake", "--version"), ("g++", "--version"), ("ffmpeg", "-version")):
+    for t, flag in (("nvcc", "--version"), ("cmake", "--version"), ("g++", "--version"), ("ffmpeg", "-version"), ("curl", "--version")):
         out = runner.sh_ok(f"{t} {flag}", "/")
         tool_versions[t] = out.strip().splitlines()[0]
     out_info = runner.sh_ok(

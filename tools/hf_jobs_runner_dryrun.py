@@ -613,7 +613,7 @@ def s07_full_pipeline_and_canary():
             return {
                 "python": "3.12.11", "torch": "2.7.1+cu128", "cuda": "12.8", "arch_list": ["sm_75"],
                 "gpu_name": "Tesla T4", "gpu_vram_gib": 15.0, "ram_gib": 30.0, "root_free_gib": 350.0,
-                "tools": {"nvcc": "12.8", "cmake": "3.22", "g++": "11.4", "ffmpeg": "4.4"},
+                "tools": {"nvcc": "12.8", "cmake": "3.22", "g++": "11.4", "ffmpeg": "4.4", "curl": "7.81.0"},
                 "cuda_op_ok": True, "render_bin_build_ok": True, "check_voice_last_line": "ok fixture voice",
             }
 
@@ -751,6 +751,56 @@ def s10_redaction_and_cli_report():
         R.cmd_report = orig
 
 
+def s11_curl_toolchain_guard():
+    """D-046: missing curl stops check_toolchain_and_gpu / run_pipeline with owner: 4 before setup_tiger/start_session."""
+    real_which = R.shutil.which
+
+    def which_no_curl(name):
+        return None if name == "curl" else (real_which(name) or f"/usr/bin/{name}")
+
+    with tempfile.TemporaryDirectory(prefix="hf-dry-curl-") as tmp_s:
+        tmp = Path(tmp_s)
+        commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+        raw = tmp / "input"
+        raw.mkdir(parents=True, exist_ok=True)
+        merged = base_env(commit)
+        cfg = C.validate_env(merged)
+        job_id = "d" * 24
+        env_map = {**merged, "PATH": "/usr/bin:/bin", "HF_JOB_ID": job_id, "HF_JOB_OWNER": "owner1",
+                   "HF_JOB_TIMEOUT": str(cfg["JOB_TIMEOUT_SECONDS"]),
+                   "HF_TOKEN": "hf_FAKE_SECRET_SENTINEL_33333333", "HF_JOB_FLAVOR": "t4-small"}
+        cur_obj = make_job(job_id, stage="RUNNING", started=True, total=60, timeout=cfg["JOB_TIMEOUT_SECONDS"],
+                           created=datetime.datetime(2026, 12, 31, 2, 0, tzinfo=UTC), env_extra=merged)
+        api = FakeApi([cur_obj])
+        paths = R.Paths(root=tmp / "output", raw=raw, singvst=ROOT, work=tmp / "work")
+        r = R.Runner(cfg, paths, api=api, environ=env_map)
+        r.job_id = job_id
+        r.live = C.LiveBudget(api, cfg["VOICE"], job_id, cfg, "owner1")
+
+        called = {"tiger": 0, "session": 0}
+        r.setup_tiger = lambda: called.__setitem__("tiger", called["tiger"] + 1)
+        r.start_session = lambda: called.__setitem__("session", called["session"] + 1)
+        # Stub only the heavy pre-toolchain setup steps so real_setup reaches check_toolchain_and_gpu offline
+        r.check_repo_pin = lambda: None
+        r.clone_rvc = lambda: None
+        r.build_training_venv = lambda: None
+
+        R.shutil.which = which_no_curl
+        try:
+            must_owner(r.check_toolchain_and_gpu, 4, "curl")
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                outcome = r.run_pipeline()
+            text = buf.getvalue()
+        finally:
+            R.shutil.which = real_which
+
+        assert outcome == "owner" and r.stop_reason.startswith("owner: 4"), (outcome, r.stop_reason)
+        assert "curl" in r.stop_reason, r.stop_reason
+        assert f"owner: 4" in text and "hf_FAKE_SECRET_SENTINEL_33333333" not in text
+        assert called == {"tiger": 0, "session": 0}, f"setup_tiger/start_session must not run when curl missing: {called}"
+
+
 SCENARIOS = [
     ("config validation (code 1 rules and HF_JOB_TIMEOUT check)", s01_env_validation),
     ("billed-minute accounting vectors and budget-job line grammar", s02_billing_vectors_and_lines),
@@ -762,6 +812,7 @@ SCENARIOS = [
     ("RESUME=False/True manifest guards and params identity", s08_resume_guards),
     ("stage error codes, budget: no checkpoint, self-stop and code 80", s09_failure_codes_and_budget_paths),
     ("log redaction of TOKEN/SECRET env values and report CLI exit codes", s10_redaction_and_cli_report),
+    ("missing curl stops with owner: 4 before setup_tiger and start_session", s11_curl_toolchain_guard),
 ]
 
 
