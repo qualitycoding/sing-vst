@@ -127,6 +127,41 @@ After a runner/toolchain amendment (`plan/AMENDMENT-04.md`, D-046 — owner chos
    `--run 4` and passes only Jobs launched for RUN 4 (checkout at least the `run3.5` ledger commit). Do not send or archive
    a formal `failed:`/`owner-fixed:` response for superseded RUN 3 gate.
 
+
+After the TIGER inner-zip / pre-budget `failed:` amendment (`plan/AMENDMENT-05.md`, D-047 — following the owner's formal
+`failed: 17` response on RUN 4 with Jobs `6b3790ed8ed4b5948fa32f82` and `6b37985096fdc27e8a66080c`):
+1. Merge `gen` into `impl` via PR merge (`merge_method: "merge"`, `base` = `impl` branch, `head` = `gen` branch — never `main`),
+   with explicit owner confirmation first. `merge-tree` is clean (`.checkpoints/` unchanged on `gen`, `gen` has no
+   `GATE-G-004.md`, and the `setup_tiger` runner/dryrun fix is already on `impl` in `a96ac250` and `d423de64`).
+2. On `impl`, verify the merged tree contains the `setup_tiger` inner path
+   `pack/TIGER_DS_v102_PACK/Voice Library/TIGER_DS_v102.zip` in `tools/hf_jobs_runner.py` and `s12_tiger_pack_nested_layout`
+   in `tools/hf_jobs_runner_dryrun.py`. Do not modify `check_resume_and_register`, R-130 guards, notebooks, frozen files,
+   `eval/thresholds.json`, `tests/python/interfaces.json`, `tests/FROZEN_MANIFEST.sha256` or `.github/workflows/`. Run
+   `python3 tools/hf_jobs_runner_dryrun.py` (12 scenarios, 0 failures), `python3 -m pytest -q tools/test_hf_jobs_runner.py`,
+   T-P16/T-P17 (`tests/python/test_notebooks.py`), T-P22 (`tests/python/test_repo.py -k P22`, `missing == []`),
+   `tools/notebook_dryrun.py`, `tools/check_schema.py`, `tools/check_postconditions.py` and
+   `sha256sum -c tests/FROZEN_MANIFEST.sha256` (93 OK).
+3. Ledger and gate archive for `run4.1` are ALREADY committed on `impl` and must NOT be re-applied (`ledger.json` issue
+   `run4.1` commit `64a5e22`, `hf_jobs = total = 0.8835`; `GATE-G-004.run4.1.md` commit `d5f65fe` — verify both exist and
+   totals still replay to `0.8835` via `C.replay_ledger`). Log the AM-05 merge and step verification in `DEVIATIONS.md` (and
+   append an `EXECUTION_LOG.md` line per step attempt if writing log entries for this step) and commit/push on `impl`.
+4. Overwrite `GATE-G-004.md` with a **fresh RUN 5 on `hf_jobs`**: `RUN=5` (both in 17-line `hf-job.env` and shell
+   `export RUN="5"` and `singvst_run=${RUN}` label), `RESUME=False`, `PLATFORM_EXPECTED=hf_jobs`, `PRIOR_HF_JOB_HOURS` = live
+   ledger `hf_jobs` (`0.8835`), `PRIOR_VOICE_GPU_HOURS` = ledger `total` − ledger `hf_jobs` (`0.0`), `KILLED_HOURS=0.0`,
+   `VOICE=myvoice`/`DEREVERB=False`/`EPOCHS=200`/`SPEAKER_ID=0`/`GUIDE=tiger`/`PRUNE=`, fresh `0-of-3` `failed:` and fresh
+   `0-of-2` `owner-fixed:` counters (counted from `GATE-G-004.run5.*.md`, none exist), `EXPECTED_COMMIT` = current `impl`
+   HEAD after steps 1–3 (40-hex `git rev-parse HEAD` of pushed `origin/impl` — contains `a96ac250` runner fix and `run4.1`
+   ledger), `--flavor t4-small` on BOTH canary and full run with the unchanged `curl`-hardened wrapper. Mandatory fresh RUN 5
+   `t4-small` canary first (`3600`/`1800` in `hf-job.env` last two lines AND shell exports, `MSYS_NO_PATHCONV=1`,
+   `singvst_run=5` labels), `canary.json` `passed:true` and `tools.curl` verified before full `run`; canary-only
+   `report --job-id <CANARY_ID> --voice myvoice --run 5` run BEFORE full launch; full timeouts refreshed from
+   `0.8835` + canary `units/10000.0` (`36000`/`32400` normally) in both `hf-job.env` and exports. Section 7 `report`
+   checkout pin = the same new `EXPECTED_COMMIT` (contains `run4.1` ledger so all eight ledgered HF Job IDs — the six RUN 3
+   IDs and `6b3790ed8ed4b5948fa32f82` plus `6b37985096fdc27e8a66080c` — are in `prior_ids` and must NEVER be passed to
+   RUN 5 `report`; pass only RUN 5 Job IDs from the `singvst_run=5` label set). Paths use `upload-run5.tar` / `out-run5.tar`
+   and `run5/...`; `## Response` starts with the standard awaiting line. Run final checks and `bash tools/turn_end_check.sh`
+   LAST on clean `impl` (HEAD == origin). Never send or archive a response to the old `run4.1` gate.
+
 ## Halt / deviation protocol
 - Work on `impl-gen-20261004T095012Z-singing-voice-vst-pitch-lyrics`. Every command that writes into the repository ends with
   `bash tools/save.sh "<msg>" <paths>` (commit, push and checkpoint in one call; PK-52). The last call of every turn is
