@@ -1,0 +1,4 @@
+CASE jsonstate_deep repo="/tmp/svimpl" work="/tmp/adv-work"
+pluginStateFromJson 50000-deep nested brackets -> ValidationError: plugin state: not a valid JSON object (31 ms)
+CASE-DONE jsonstate_deep
+EXIT_CODE=0

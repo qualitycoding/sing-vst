@@ -1,0 +1,6 @@
+CASE ortlib repo="/tmp/svimpl" work="/tmp/adv-work"
+loadOrtRuntime nonexistent path -> ValidationError: ONNX Runtime library not found: /nonexistent/libonnxruntime.so (0 ms)
+loadOrtRuntime /etc/passwd (not a library) -> ValidationError: not a loadable ONNX Runtime library: /etc/passwd (0 ms)
+loadOrtRuntime valid .so without OrtGetApiBase export -> ValidationError: no OrtGetApiBase in /tmp/adv-work/libdummy.so (0 ms)
+CASE-DONE ortlib
+EXIT_CODE=0

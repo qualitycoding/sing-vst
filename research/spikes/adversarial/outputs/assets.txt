@@ -1,0 +1,4 @@
+external initialisers written -> /tmp/adv-work/onnx/acoustic_external.onnx
+model input dim_values before mutation: [1, None]
+absurd.onnx written (first input dim_value=999999999)
+assets exit=0

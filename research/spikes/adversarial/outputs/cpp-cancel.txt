@@ -1,0 +1,5 @@
+CASE cancel repo="/tmp/svimpl" work="/tmp/adv-work"
+20 pre-cancelled render calls under storm: cancelled=20/20 in 1 ms total
+TakeSlot concurrent publish/acquire/release stress completed (reads observing a take = 69731, final current non-null = 1)
+CASE-DONE cancel
+EXIT_CODE=0

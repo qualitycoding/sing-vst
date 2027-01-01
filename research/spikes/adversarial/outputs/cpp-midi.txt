@@ -1,0 +1,14 @@
+CASE midi repo="/tmp/svimpl" work="/tmp/adv-work"
+fixture lyrics.mid -> RETURNED 3 notes (0 ms)
+truncated 10-byte header -> ValidationError: MIDI file: missing MThd header (0 ms)
+track chunk length 0xffffffff with 4 data bytes -> ValidationError: MIDI file: chunk length past the end of the file (0 ms)
+running status first without status byte -> ValidationError: MIDI file: data byte without running status (0 ms)
+format 2 SMF rejected -> ValidationError: MIDI file: format 2 files are not supported (0 ms)
+SMPTE time division SMF rejected or handled -> ValidationError: MIDI file: SMPTE time division is not supported (0 ms)
+5000 notes (at limit) -> RETURNED 5000 notes (3 ms)
+5001 notes exceeds 5000-note limit -> ValidationError: MIDI file: more than 5000 notes (limit 5000) (2 ms)
+note ending at 900.5 s exceeds 900 s limit -> ValidationError: MIDI file: a note ends more than 900 s after time 0 (limit 900 s) (0 ms)
+varlen meta length huge but truncated -> ValidationError: MIDI file: variable-length quantity longer than 4 bytes (0 ms)
+300 seeded fuzz mutations: accepted=66 ValidationError=234 non-ValidationError std::exception count = 0
+CASE-DONE midi
+EXIT_CODE=0

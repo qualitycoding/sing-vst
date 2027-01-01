@@ -1,0 +1,10 @@
+CASE jsonstate repo="/tmp/svimpl" work="/tmp/adv-work"
+empty object {} -> ValidationError: plugin state: [json.exception.out_of_range.403] key 'version' not found (0 ms)
+non-object [] -> ValidationError: plugin state: not a valid JSON object (0 ms)
+version 2 state -> ValidationError: plugin state: unsupported version (0 ms)
+wrong field type lyrics=42 -> ValidationError: plugin state: [json.exception.type_error.302] type must be string, but is number (0 ms)
+lone surrogate \ud800 in lyrics -> ValidationError: plugin state: not a valid JSON object (0 ms)
+100000 notes resource input -> RETURNED 100000 notes parsed (1196 ms)
+negative seed into uint64 field -> RETURNED seed=18446744073709551615 (1 ms)
+CASE-DONE jsonstate
+EXIT_CODE=0

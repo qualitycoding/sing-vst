@@ -1,0 +1,9 @@
+CASE takecache repo="/tmp/svimpl" work="/tmp/adv-work"
+storeTake + loadTake baseline -> RETURNED stored and loaded (0 ms)
+bad magic byte -> miss without throw -> RETURNED miss (0 ms)
+truncated payload -> miss without throw -> RETURNED miss (0 ms)
+all 0xff header n=UINT64_MAX overflow probe -> miss without throw -> RETURNED miss (0 ms)
+wrong requested contentHash lookup -> RETURNED miss (0 ms)
+nonexistent cache dir lookup -> RETURNED miss (0 ms)
+CASE-DONE takecache
+EXIT_CODE=0

@@ -1,0 +1,5 @@
+CASE voice_deep repo="/tmp/svimpl" work="/tmp/adv-work"
+parseManifest 30000-deep nested unknown array field -> RETURNED accepted (19 ms)
+parseManifest 30000-deep root brackets -> ValidationError: manifest: not a valid JSON object (19 ms)
+CASE-DONE voice_deep
+EXIT_CODE=0

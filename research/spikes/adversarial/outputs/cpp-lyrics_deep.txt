@@ -1,0 +1,4 @@
+CASE lyrics_deep repo="/tmp/svimpl" work="/tmp/adv-work"
+200000 open brackets -> ParseError(pos=1): nested '[' (0 ms)
+CASE-DONE lyrics_deep
+EXIT_CODE=0

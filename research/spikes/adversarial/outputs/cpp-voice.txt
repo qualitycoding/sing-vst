@@ -1,0 +1,17 @@
+CASE voice repo="/tmp/svimpl" work="/tmp/adv-work"
+baseline validatePackage -> RETURNED package valid (3 ms)
+path variant ../escape.onnx -> ValidationError: ../escape.onnx: not a safe relative path (0 ms)
+path variant /etc/passwd -> ValidationError: /etc/passwd: not a safe relative path (0 ms)
+path variant guide\a.onnx -> ValidationError: guide\a.onnx: not a safe relative path (1 ms)
+path variant guide//a.onnx -> ValidationError: guide//a.onnx: not a safe relative path (0 ms)
+path variant ./guide/acoustic_ca.onnx -> ValidationError: ./guide/acoustic_ca.onnx: not a safe relative path (0 ms)
+path variant café.onnx -> ValidationError: café.onnx: not a safe relative path (0 ms)
+empty consent parseManifest -> ValidationError: consent: must be a non-empty string (0 ms)
+format_version 2 parseManifest -> ValidationError: format_version: must be 1 (0 ms)
+1-bit corruption languages.json -> ValidationError: guide/languages.json: SHA-256 mismatch (1 ms)
+truncated vocoder file -> ValidationError: guide/vocoder.onnx: SHA-256 mismatch (3 ms)
+symlink to /etc/passwd -> ValidationError: guide/phonemes.json: missing or not a regular file (1 ms)
+symlink to identical external content -> ValidationError: guide/phonemes.json: missing or not a regular file (1 ms)
+maxFileBytes=1000 limit -> ValidationError: guide/acoustic_ca.onnx: file larger than the allowed maximum (0 ms)
+CASE-DONE voice
+EXIT_CODE=0

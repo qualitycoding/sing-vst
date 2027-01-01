@@ -1,0 +1,12 @@
+CASE lyrics repo="/tmp/svimpl" work="/tmp/adv-work"
+plain lyric + extend + bracket phone -> RETURNED 3 tokens (0 ms)
+unclosed bracket -> ParseError(pos=3): unterminated '[' (0 ms)
+nested bracket -> ParseError(pos=4): nested '[' (0 ms)
+lone close bracket -> ParseError(pos=3): unbalanced ']' (0 ms)
+embedded NUL byte -> RETURNED 2 (0 ms)
+invalid UTF-8 bytes 0xff 0xfe -> RETURNED 1 (0 ms)
+CRLF + tabs + control chars -> RETURNED 2 (0 ms)
+2 MB single syllable token -> RETURNED 1 (16 ms)
+100000 '+' extend tokens -> RETURNED 100000 (13 ms)
+CASE-DONE lyrics
+EXIT_CODE=0

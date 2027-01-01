@@ -1,0 +1,8 @@
+CASE onnx repo="/tmp/svimpl" work="/tmp/adv-work"
+baseline GuideEngine::load fixture models -> RETURNED loaded sr=44100 (64 ms)
+GuideEngine::load external-data acoustic model -> ValidationError: acoustic_external.onnx: model uses external data, which is not supported (0 ms)
+GuideEngine::load absurd-dim input model -> RETURNED LOADED absurd model sr=44100 (12 ms)
+GuideEngine::load corrupt.onnx as acoustic -> ValidationError: corrupt.onnx: model is not valid protobuf (field 0) (0 ms)
+GuideEngine::load acoustic path '../onnx/corrupt.onnx' -> ValidationError: ../onnx/corrupt.onnx: path escapes the voice folder (0 ms)
+CASE-DONE onnx
+EXIT_CODE=0
