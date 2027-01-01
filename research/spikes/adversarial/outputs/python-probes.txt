@@ -1,0 +1,33 @@
+AST-extracted functions from c03_helpers.py: ['_safe_member', '_sha256_file', 'restore_state']
+state.tar valid regular member -> RETURNED sha=796a54476aef outside_escaped=False work_entries=['run5', 'state.tar', 'state.tar.sha256']
+state.tar '../escape.txt' traversal member -> RuntimeError: unsafe members in state.tar: ['../escape.txt']
+state.tar absolute '/abs-escape.txt' member -> RuntimeError: unsafe members in state.tar: ['/abs-escape.txt']
+state.tar symlink member to /etc/passwd -> RuntimeError: unsafe members in state.tar: ['link']
+state.tar hardlink member to outside -> RuntimeError: unsafe members in state.tar: ['hl']
+state.tar fifo device-like member -> RuntimeError: unsafe members in state.tar: ['pipe']
+state.tar traversal with WRONG sha256 sidecar (digest before extract) -> RuntimeError: owner_stop(3): /tmp/adv-work/tar-badsha-93471424/input/ver1/state.tar does not match its state.tar.sha256 (d9752ac3f24961e1d73ba73a1b58945e5dc5eefda306a504060fb
+state.tar backslash '..\win.txt' name on Linux -> RETURNED sha=d2337182065c outside_escaped=False work_entries=['..\win.txt', 'state.tar', 'state.tar.sha256']
+state.tar when RESUME=False -> RuntimeError: owner_stop(3): a previous state.tar is attached (/tmp/adv-work/tar-noresume-63322289/input/ver1/state.tar): set RESUME = True
+validate_env valid baseline -> RETURNED myvoice
+validate_env VOICE shell metacharacters -> OwnerError: 1 VOICE 'x;touch /tmp/pwn' is not lower-case letters, digits and '-'
+validate_env VOICE path traversal ../ -> OwnerError: 1 VOICE '../other' is not lower-case letters, digits and '-'
+validate_env unknown secret-like HF_TOKEN key -> OwnerError: 1 unknown keys in hf-job.env: HF_TOKEN
+validate_env SELF_STOP >= JOB_TIMEOUT -> OwnerError: 1 require 0 < SELF_STOP_SECONDS < JOB_TIMEOUT_SECONDS
+validate_env negative PRIOR_HF_JOB_HOURS -> OwnerError: 1 prior hour values must be non-negative
+validate_env CONSENT_CONFIRMED False -> OwnerError: 1 CONSENT_CONFIRMED must be True (G-004 consent is required)
+validate_env RUN=0 non-positive -> OwnerError: 1 RUN and SPEAKER_ID must be non-negative/positive and EPOCHS a positive multiple of 10
+validate_env EPOCHS not multiple of 10 -> OwnerError: 1 RUN and SPEAKER_ID must be non-negative/positive and EPOCHS a positive multiple of 10
+validate_env PRUNE recording-like value -> OwnerError: 1 PRUNE looks like a recording path or audio payload; hf-job.env holds configuration only
+params.json truncated/corrupt JSON on load -> JSONDecodeError: Expecting value: line 1 column 22 (char 21)
+params.json changed parameters rejected on resume (OwnerError 3) -> OwnerError: 3 parameters changed within run 3: answer `owner-fixed: params`
+hf_jobs_runner source check: parses params.json with json.loads and compares equality -> True
+usage: singvst-train [-h] command ...
+singvst-train: error: argument command: invalid choice: 'definitely-not-a-command' (choose from prepare, split, rvc-files, rvc-train-command, export, make-test-weights, pack, evaluate, provenance)
+cli.main unknown subcommand SystemExit -> SystemExit code=2
+train_command argv list keeps shell metacharacters literal -> RETURNED ['python', 'train/train.py', '-e', 'a$(touch /tmp/adv-work/pwn2)', '-sr'] (pwn2 file created? False)
+latest_weights picks highest epoch (not lexicographic) -> RETURNED exp_e100_s1.pth
+latest_weights missing weights raises FileNotFoundError -> FileNotFoundError: no inference weights for 'absent' in /tmp/adv-work/rvc/assets/weights
+latest_weights exp_name='../escape' path-traversal check -> ValueError: exp_name must be a bare experiment name, got '../escape'
+shell-metachar pwn file created? False pwn touch file created? False
+PYTHON-PROBES-DONE
+EXIT_CODE=0

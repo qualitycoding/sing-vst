@@ -9,7 +9,7 @@ path variant café.onnx -> ValidationError: café.onnx: not a safe relative path
 empty consent parseManifest -> ValidationError: consent: must be a non-empty string (0 ms)
 format_version 2 parseManifest -> ValidationError: format_version: must be 1 (0 ms)
 1-bit corruption languages.json -> ValidationError: guide/languages.json: SHA-256 mismatch (1 ms)
-truncated vocoder file -> ValidationError: guide/vocoder.onnx: SHA-256 mismatch (3 ms)
+truncated vocoder file -> ValidationError: guide/vocoder.onnx: SHA-256 mismatch (2 ms)
 symlink to /etc/passwd -> ValidationError: guide/phonemes.json: missing or not a regular file (1 ms)
 symlink to identical external content -> ValidationError: guide/phonemes.json: missing or not a regular file (1 ms)
 maxFileBytes=1000 limit -> ValidationError: guide/acoustic_ca.onnx: file larger than the allowed maximum (0 ms)
