@@ -185,6 +185,24 @@ for fh in fh_files:
     except Exception as exc:
         check("S-017", f"{fh.relative_to(ROOT)} valid JSON", False, str(exc))
 
+# ---- S-018 documentation and notices (Rule 14)
+rd = text(ROOT / "README.md")
+sec = re.search(r"^## What it does\n(.*?)(?=^## |\Z)", rd, re.M | re.S)
+bullets = [l for l in sec.group(1).splitlines() if l.lstrip().startswith(("- ", "* "))] if sec else []
+check("S-018", "README.md has ## What it does bullets all citing a test ID and a ## Limits and care section",
+      bool(bullets) and all(re.search(r"\bT-P?\d{2,3}\b", b) for b in bullets) and "## Limits and care" in rd,
+      "missing What it does bullets, test citations or Limits and care")
+pm = text(ROOT / "docs/PARAMETERS.md")
+pm_rows = [l for l in pm.splitlines() if l.startswith("| ") and not l.startswith("| ID |")]
+check("S-018", "docs/PARAMETERS.md has exactly 5 parameter rows", len(pm_rows) == 5, f"{len(pm_rows)} rows")
+tpn = text(ROOT / "THIRD_PARTY_NOTICES.md")
+tpn_heads = re.findall(r"^## (.+)$", tpn, re.M)
+check("S-018", "THIRD_PARTY_NOTICES.md ^## count matches 6 expected components and sections non-empty",
+      len(tpn_heads) == 6 and all(len(s.strip()) > 100 for s in re.split(r"^## .*$", tpn, flags=re.M)[1:]),
+      f"headings {tpn_heads}")
+file_with("S-018", "tools/gen/parameters.py", "params.hpp", "kParams")
+file_with("S-018", "README.md", "Limits and care")
+
 # ---- lessons and knowledge items (Rules 11, 12)
 schema = subprocess.run([sys.executable, str(ROOT / "tools" / "check_schema.py")], capture_output=True, text=True, cwd=ROOT)
 check("all", "lessons/ and knowledge/ pass tools/check_schema.py", schema.returncode == 0, schema.stdout.strip()[-200:])
