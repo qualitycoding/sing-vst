@@ -1,5 +1,71 @@
-# sing-vst
+# Sing VST
 
-A VST3 instrument that sings typed lyrics on MIDI notes in a voice trained from supplied recordings.
+Sing VST is an instrument (VST3 and Standalone) that sings typed or MIDI-supplied lyrics on MIDI notes in a voice trained from consented recordings, plus a `singvst-render` command-line renderer and a Python training toolkit (`singvst_train`). It is built with JUCE 9.0.3 and ONNX Runtime 1.31.0; its own code is Apache-2.0 (see `LICENSE` and `THIRD_PARTY_NOTICES.md`).
 
-The execution plan lives on the generation branch `gen-20261004T095012Z-singing-voice-vst-pitch-lyrics` (see `HANDOFF.md` there). Licensed under Apache-2.0.
+## What it does
+- Turns lyrics (hyphenated syllables, `+` melisma extenders, `[phoneme]` overrides and CMUdict ARPAbet lookup) and MIDI notes into a phoneme-aligned score, holding the previous vowel across melisma extensions and reporting content problems as warnings rather than crashes (T-001, T-004, T-012, T-014, T-015, T-016).
+- Computes timing and pitch: 12-TET pitch conversion with A4 = 440 Hz, cosine portamento, vibrato in cents, and RVC-compatible coarse pitch bins (T-019, T-023, T-024, T-025).
+- Sings a DiffSinger guide phrase (acoustic model plus vocoder, splitting at unvoiced SP spans of at least 22 frames and honouring cancellation) and converts it with an RVC-derived ONNX converter into the loaded voice (T-042, T-043, T-044, T-045, T-046, T-047).
+- Imports Standard MIDI Files (formats 0 and 1, running status, velocity-0 note-off, tempo and lyric meta-events) and rejects malformed bytes or takes over 5000 notes or 900 s with `ValidationError` (T-064, T-065, T-066, T-069, T-070).
+- Validates voice packages before use: manifest schema, safe relative paths with no traversal, file size and SHA-256 hashes, and rejection of external-data ONNX models (T-028, T-029, T-030, T-031, T-042).
+- Plays rendered takes mapped to host time with output gain, soft clipping and resampling when the host sample rate differs, and keeps approved takes bit-for-bit in a disk take cache so project reload, undo or voice reload reuse the stored performance (T-032, T-033, T-040, T-067, T-068).
+- Provides a JUCE editor and background renderer exposing the five `kParams` parameters, state save/restore as JSON, MIDI-file import, keyboard/MIDI capture with note-on/off pairing, asynchronous voice loading, and background cancellation that keeps the newest queued request (T-035, T-036, T-050, T-051, T-052, T-053, T-054, T-056, T-057, T-058).
+- Ships a Python toolkit and `singvst-render` CLI for held-out splitting, silence-based preparation, RVC training files, RVC-to-ONNX export with verified parity, consent-gated voice packing, five-phrase transposed evaluation with provenance sidecars, and secret scanning; T-P20 (the complete evaluation procedure) passed on the owner's RUN 5 run and its results are recorded in `results/myvoice/run5/` and `GATE-G-001.md` (T-P01, T-P02, T-P08, T-P14, T-P15, T-P18, T-P19, T-P20, T-P24, T-P25, T-P26).
+
+## Build from source
+
+No plugin or CLI binaries are published (D-026). Build on your own computer with CMake 3.22 or newer and a C++20 compiler (Windows: Visual Studio 2022 "Desktop development with C++"; Linux: the JUCE development packages listed in `.github/workflows/ci.yml`):
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DSINGVST_BUILD_TESTS=OFF -DSINGVST_BUILD_PLUGIN=ON
+cmake --build build --config Release --parallel 4
+```
+
+CMake fetches pinned JUCE (tag `9.0.3`), nlohmann/json (`v3.12.0`, hash-checked) and ONNX Runtime (`1.31.0` prebuilt package, SHA-256-checked) via `cmake/Dependencies.cmake`. Plugin unit tests (`SINGVST_BUILD_TESTS=ON`) and CI suites cover the core and plugin (`T-060`, `T-061`; C++ tests T-001 to T-070). With the Visual Studio multi-config generator, Release executables sit under `Release/` subdirectories.
+
+## Install
+
+- VST3 bundle: `build/plugin/SingVst_artefacts/Release/VST3/Sing VST.vst3`. **Copy the whole `.vst3` bundle** into a VST3 folder your DAW scans — per-user folder on Windows `%LOCALAPPDATA%\Programs\Common\VST3`, or on Linux `~/.vst3`. CMake's `COPY_PLUGIN_AFTER_BUILD` is **FALSE**, so the build never copies the bundle into a system folder for you; copy it manually after every rebuild. `singvst-render` needs `libonnxruntime.so.1.31.0` (or `onnxruntime.dll` on Windows) and `cmudict.dict` beside it — CMake copies those runtime files beside the built binaries (T-041).
+- Standalone application: `build/plugin/SingVst_artefacts/Release/Standalone/` (useful for testing without a DAW; DAW loading and transport behaviour in real hosts remain on the unverified checklist in `docs/UNVERIFIED.md`).
+- CLI usage (verified by T-P18): `singvst-render --voice <voice folder> --midi <file.mid> --out <file.wav>` (defaults of D-014, seed 0; `--check-voice` validates a package, T-P13).
+
+## Using the plugin
+
+1. Click **Load voice…** and select a voice package folder containing `manifest.json` (loading validates the manifest and file hashes — T-028, T-031, T-058). Only load voice packages you are entitled to use.
+2. Type lyrics in the Lyrics box or click **Import MIDI…** (`*.mid;*.midi`; a good MIDI file replaces notes, lyrics and tempo — T-056, T-064). Lyrics changed by MIDI import or a restored project appear in the box only while it lacks keyboard focus (`docs/UNVERIFIED.md`).
+3. Press play on your DAW transport (or **Arm capture** and play MIDI notes — T-057). Renders run on a background worker; editing lyrics starts a render 500 ms after the last keystroke (D-010; background render lifecycle tested by T-050, T-051).
+4. Parameters are defined by `kParams` in `core/include/singvst/params.hpp` (T-053): see `docs/PARAMETERS.md` (`gain`, `convert`, `portamento`, `vibrato`, `seed`; changing `gain` alone does not re-render, D-010). Project state saves/restores lyrics, parameters and voice reference as JSON (T-036, T-054).
+
+## Training a voice
+
+Training material lives in `notebooks/train_voice_colab.ipynb` (Colab), `notebooks/train_voice_kaggle.ipynb` (Kaggle) and the D-045 standalone Hugging Face Jobs runner `tools/hf_jobs_runner.py` (with `tools/hf_job_common.py`, driven by an owner-local `hf-job.env`) **on the `main` branch** once the implementation pull request is merged (R-029; until then they are on `impl-gen-20261004T095012Z-singing-voice-vst-pitch-lyrics`). Notebook structure and GPU/privacy guards are checked by T-P16 and T-P17; toolkit stages are checked by T-P01 to T-P08 and T-P24, T-P25.
+
+Links on `main`:
+- `https://github.com/qualitycoding/sing-vst/blob/main/notebooks/train_voice_colab.ipynb`
+- `https://github.com/qualitycoding/sing-vst/blob/main/notebooks/train_voice_kaggle.ipynb`
+- `https://github.com/qualitycoding/sing-vst/blob/main/tools/hf_jobs_runner.py`
+
+On Hugging Face Jobs (D-045): set `EXPECTED_COMMIT` in `hf-job.env` to a full 40-hex commit SHA, run the mandatory canary before a full run on the same flavour (`t4-small`), and use `tools/hf_jobs_runner.py report` locally to produce `budget-job:` accounting lines. On Windows Git Bash export `MSYS_NO_PATHCONV=1` before every `hf jobs run` so volume specs like `-v ./recordings:/input:ro` are not rewritten by MSYS. `hf-job.env` and the runner configuration are owner-local and never committed.
+
+**Privacy, consent and secrets rules (D-035, D-045, R-021, R-125, R-127):**
+- Use **your own voice or the singer's documented consent** (`consent: yes, visibility: private`; packing refuses unconsented input, T-P14). Never put recordings, renders or voice packages into a public place (A-011, T-062, T-P14).
+- Every Hugging Face repository, dataset, bucket and Job artefact used for training or output (for example `jobs-artifacts` and your private `singvst-<voice>` output bucket) must stay **Private** (R-021, R-125, R-127). Never flip them to public to work around permissions.
+- Pass `HF_TOKEN` into Jobs **only** with `--secrets HF_TOKEN` (never in `hf-job.env`, `--env`, a URL, a mount or a log). Log in locally with a token: `hf auth login --token "$HF_TOKEN"` — plain `hf auth login` starts browser OAuth and saves a token that lacks `job.write` for `POST /api/jobs` (verified during RUN 3 setup). Keep Hugging Face prepaid credit small and **auto-recharge OFF** so spend stops at your credit balance.
+- Recordings sync to a private bucket for `-v ./recordings:/input:ro` mounting; keep raw recordings on your machine and private buckets only. Trained checkpoints, voice packages and `out-run<RUN>.tar` stay with the owner (or private storage); only the non-audio `upload-run<RUN>.tar` members go into `results/<VOICE>/run<RUN>/` (T-062).
+- Guide and base-model terms: TIGER DiffSinger v102 voicebank is **CC BY-NC-ND 4.0 + Commons Clause** (with pack non-commercial terms) — **personal, non-commercial use only, never committed, bundled or redistributed** (D-026, C-037). RVC code is MIT, and RVC's pretrained base models were trained on VCTK (D-026). Full texts and links are in `THIRD_PARTY_NOTICES.md`.
+
+**Evaluation and thresholds at G-001 (D-017, A-012, R-037):** for `myvoice` RUN 5 the owner answered **`proceed`** at `GATE-G-001.md`, so the default thresholds in `eval/thresholds.json` bind as the G-001 record specifies. Those defaults carry `status: "unmeasured-default"` (they were never replaced by measured thresholds, because `proceed-with-thresholds` was not chosen), and `results/myvoice/run5/verdict.json` is kept unchanged (`all: false`, with `speaker_similarity` 0.831637 ≥ 0.75 and `similarity_gain` 0.169196 ≥ 0.15 true, `f0_rms_cents` and `wer` inside their 5-repeat indeterminacy spreads, hosted-CPU RTF 3.4867 above the 1.0 default); there is no `verdict.bound.json`. The full measured report, spreads and T-P20 pass are in `results/myvoice/run5/` and summarised in `GATE-G-001.md` (T-P12, T-P20, T-P26).
+
+## Limits and care
+
+- **Take cache and exact recall (R-017; T-067, T-068):** approved takes are cached on disk in `<user application data>/sing-vst/takes` — that is JUCE's `juce::File::userApplicationDataDirectory` plus `sing-vst/takes` (typically `%APPDATA%\sing-vst\takes` on Windows and `~/.local/share/sing-vst/takes` on Linux). The cache is never pruned automatically. **Deleting or moving this folder forfeits bit-for-bit recall of your approved vocal performances:** on a cache miss after a project reload, voice reload or undo, the plugin cannot replay the stored take and renders a fresh performance instead (a restored project whose cache entry is missing warns `approved take not found in the take cache; a new performance was rendered`, D-010, T-068). Back up the take folder if you want to preserve specific approved takes long term.
+- **Short sections at constant tempo, one render per edit per instance (R-028; T-050, T-051, T-052):** the plugin renders a whole take, not individual phrases. Work on short sections at constant tempo and make one edit at a time per instance — every lyric edit (after the 500 ms debounce), non-gain parameter move, tempo change above 0.1 bpm or host sample-rate change re-renders the take (D-010). Only the newest queued request is kept (T-052), and submitting a new edit cancels the running one (T-051). Each plugin instance holds its own ONNX Runtime sessions (including a ~95M-parameter Hubert model in fp32) with up to 4 intra-op threads, so running many instances at once oversubscribes CPU and RAM; pace edits and close unused instances (R-028). The take cache avoids re-rendering identical requests (T-068), but phrase-level incremental caching is not implemented.
+- **Take and model size limits (T-069, T-070, T-031):** at most 5000 notes and 900 s per take, enforced in both MIDI import and rendering; voice packages are hash-checked on load, so corrupt or partial files fail validation rather than playing (T-030, T-031, T-067).
+- **What a red T-P21 means and the owner's DR-07 procedure (R-041; T-P21, DR-07):** T-P21 is a live network test in CI's `repo` job. It installs `python/requirements-lock.txt` into a clean virtual environment, checks `pip check` and exact `pip freeze` equality with the lock, and runs `pip-audit 2.10.1` against the lock. Because new security advisories are published continuously, **T-P21 can turn red on an unchanged commit** after merge — it means a package pinned in `python/requirements-lock.txt` now has a known published vulnerability, not that audio code broke.
+  - **Owner's DR-07 procedure:** (1) identify the flagged package and its fixed version from the `pip-audit` output; (2) upgrade that package to the first fixed version in `python/requirements.in` / `pyproject.toml` constraints, and regenerate `python/requirements-lock.txt` with `pip-compile` (or the pinned lock procedure in `plan/ENVIRONMENT.md`) in a **clean Python 3.12 virtual environment**; (3) update the Toolkit lock line-count row in `plan/ENVIRONMENT.md` if the lock line count changed (via a normal change to the branch — never by editing `tests/FROZEN_MANIFEST.sha256` or weakening T-P21); (4) run `pip check` and the **whole Python test suite** (`pytest -m "not torch and not voice and not network"` plus torch/voice-marked suites where applicable) to confirm the new version works; (5) commit, push and verify T-P21 and CI are green. If no compatible fixed version exists, DR-07 ends in `BLOCKED.md` — do not silence the test by skipping or lowering it.
+  - During implementation DR-07 was already applied once for `setuptools` `84.0.0` → `84.1.0` (`GHSA-xmj3-9gf7-h52w`) under S-000's single-application rule (recorded in `DEVIATIONS.md`); after merge, future lock refreshes for advisories are owner maintenance releases and follow the same clean-venv regeneration and full-suite verification steps above.
+- **Unverified human/DAW checks:** editor feel, real-DAW transport/loop behaviour, live keyboard capture hardware and sample-rate changes mid-project are listed in `docs/UNVERIFIED.md` (implemented, covered where indicated by T-053 to T-058 and T-071, but not all exercised by a person in a DAW). If a DAW cannot load the plugin, DR-09 collects the host log first rather than applying speculative fixes.
+
+## Tests and repository checks
+
+`tests/FROZEN_MANIFEST.sha256` pins the frozen tests and headers (T-060); `.github/workflows/ci.yml` runs `cpp` on Ubuntu 24.04 and Windows Server 2022, ASan/UBSan/TSan `sanitizers`, Python toolkit tests and `python-torch` tests (T-061). Private recordings, weights and voice packages are barred from git tracking (T-062). Third-party licence obligations are summarised in `THIRD_PARTY_NOTICES.md` and D-026.
