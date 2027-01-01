@@ -1,9 +1,9 @@
 {
   "colab": 0.0,
   "kaggle": 0.0,
-  "hf_jobs": 0.4834,
+  "hf_jobs": 0.6501,
   "unlogged": 0.0,
-  "total": 0.4834,
+  "total": 0.6501,
   "issues": [
     {
       "issue": "run1.2",
@@ -137,6 +137,30 @@
           "billable_secs": 1136,
           "timeout_secs": 3600,
           "billed_hours": 0.3167
+        }
+      ],
+      "unverified": false
+    },
+    {
+      "issue": "run3.5",
+      "run": 3,
+      "platform": "hf_jobs",
+      "prior": 0.0,
+      "platform_hours": 0.6501,
+      "jobs": [
+        {
+          "id": "6b3684708ed4b5948fa10f5d",
+          "status": "COMPLETED",
+          "billable_secs": 316,
+          "timeout_secs": 3600,
+          "billed_hours": 0.1
+        },
+        {
+          "id": "6b3686c58ed4b5948fa11270",
+          "status": "ERROR",
+          "billable_secs": 230,
+          "timeout_secs": 36000,
+          "billed_hours": 0.0667
         }
       ],
       "unverified": false
