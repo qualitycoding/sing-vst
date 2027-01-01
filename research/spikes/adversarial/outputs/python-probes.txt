@@ -6,7 +6,7 @@ state.tar symlink member to /etc/passwd -> RuntimeError: unsafe members in state
 state.tar hardlink member to outside -> RuntimeError: unsafe members in state.tar: ['hl']
 state.tar fifo device-like member -> RuntimeError: unsafe members in state.tar: ['pipe']
 state.tar traversal with WRONG sha256 sidecar (digest before extract) -> RuntimeError: owner_stop(3): /tmp/adv-work/tar-badsha-93471424/input/ver1/state.tar does not match its state.tar.sha256 (d9752ac3f24961e1d73ba73a1b58945e5dc5eefda306a504060fb
-state.tar backslash '..\win.txt' name on Linux -> RETURNED sha=d2337182065c outside_escaped=False work_entries=['..\win.txt', 'state.tar', 'state.tar.sha256']
+state.tar backslash '..\win.txt' name on Linux -> RETURNED sha=d2337182065c outside_escaped=False work_entries=['..\\win.txt', 'state.tar', 'state.tar.sha256']
 state.tar when RESUME=False -> RuntimeError: owner_stop(3): a previous state.tar is attached (/tmp/adv-work/tar-noresume-63322289/input/ver1/state.tar): set RESUME = True
 validate_env valid baseline -> RETURNED myvoice
 validate_env VOICE shell metacharacters -> OwnerError: 1 VOICE 'x;touch /tmp/pwn' is not lower-case letters, digits and '-'
