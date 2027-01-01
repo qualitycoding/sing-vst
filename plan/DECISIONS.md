@@ -1159,7 +1159,7 @@ next launch's effective spent total and the ledger.
 (C-075). The orchestration venv is uv-managed Python 3.12 with `huggingface_hub==2.8.0`; the training venv and package
 order are exactly D-035 §Notebook environment, including `torch==2.7.1+cu128`, `torchaudio==2.7.1+cu128` and uv 0.13.1.
 The runner records D-045's pinned image digest (the launch reference is the registry identity check) and checks Python and
-torch versions, CUDA availability and arch list, and the presence of `nvcc`, `cmake`, `g++` and `ffmpeg` before any heavy
+torch versions, CUDA availability and arch list, and the presence of `nvcc`, `cmake`, `g++`, `ffmpeg` and `curl` (used by `setup_tiger`) before any heavy
 stage. Default flavour is `t4-medium` (8 vCPU,
 30 GB RAM, 16 GB VRAM, 100 GB ephemeral disk, $0.60/h at planning time). `t4-small` (15 GB RAM, 50 GB disk, $0.40/h) and
 `l4x1` (30 GB RAM, 24 GB VRAM, 400 GB disk, $0.80/h) are owner-selectable alternatives only after `hf jobs hardware`
@@ -1203,7 +1203,8 @@ all server Jobs for this issue, so a killed or otherwise file-less Job cannot be
 completed, its `canary.json` has been synced back, its terminal `budget-job:` line has refreshed the remaining-budget
 launch values above, and the owner/implementer has verified Python 3.12, torch 2.7.1+cu128,
 CUDA availability and arch support, GPU name/VRAM, RAM ≥10 GiB, root-filesystem disk, `nvcc`, `cmake`, `g++`, a successful
-`singvst-render` build and `--check-voice`, `ffmpeg`, a small CUDA operation, and a durable write/readback. The canary does not prove
+`singvst-render` build and `--check-voice`, `ffmpeg`, `curl` (via `curl --version`; the canary itself never
+  calls `setup_tiger` but must prove the binary exists), a small CUDA operation, and a durable write/readback. The canary does not prove
 training duration or quality. Its launch repeats the exact command, voice/RUN labels and mounts above, changing only the
 canary timeout/self-stop values and the final subcommand from `run` to `canary`. It is reported as its own billed Job and
 cannot be silently repeated for free (R-128, R-133).
@@ -1265,6 +1266,84 @@ response is `budget-job: none`. The runner's final success requires all existing
 per-job rounding, cumulative ledger totals and the owner-supplied report. `upload-run<RUN>.tar` remains the only training
 artifact committed from HF Jobs; renders, recordings and packages never enter Git. `raise-budget-to:` changes the same
 A-015/D-035 constant and the remaining-budget calculation, then re-issues the same RUN with validated resume.
+
+### D-046 Amendment 04: curl toolchain pre-check and fresh HF Jobs RUN 4 after pre-training abort (plan/AMENDMENT-04.md)
+**Context (owner instruction `replan for option B`, 2026-12-31).** On `hf_jobs` RUN 3 (`t4-small` gate pinned at
+`d505f47d40035dab28399e1d282ee9697e55e7b0`), canary Job `6b3684708ed4b5948fa10f5d` passed (`passed: true`,
+`cuda_op_ok: true`, `render_bin_build_ok: true`, `durable_write_ok: true`, Python `3.12.15`, torch `2.7.1+cu128`, Tesla T4
+`sm_75` `14.74` GiB VRAM, RAM `14.9` GiB; `budget-job: 6b3684708ed4b5948fa10f5d COMPLETED 316 3600`, 0.1 h). Full run Job
+`6b3686c58ed4b5948fa11270` then failed after 230 server seconds (`ERROR`, exit 1) with canonical line
+`failed: 17 command failed (rc 127): curl -fL -o /output/voicebank/TIGER_DS_v102_PACK.zip …` (`bash: line 1: curl:
+command not found`) and `report` line `budget-job: 6b3686c58ed4b5948fa11270 ERROR 230 36000` (0.0667 h). Root cause: the
+pinned image (C-075) lacks `curl` (and lacks `git`, already handled in the wrapper), and Amendment 03 omitted `curl` from
+`check_toolchain_and_gpu`, from the canary `tools` check and from the wrapper apt bootstrap, while `setup_tiger()` uses
+`curl -fL` and canary never runs `setup_tiger`. The full binary audit in `research/spikes/hf-jobs-amendment-04/output.txt`
+verifies that no other non-coreutils external CLI used by the runner is unverified: `git`/`grep`/`python`/`uv`/`nvidia-smi`
+already ran to completion in this very Job, `df` (coreutils, like `cp` and `sha256sum`) printed in the log, `bash` runs the
+wrapper, and `cmake`/`g++`/`nvcc`/`ffmpeg` were verified by the canary and pre-check. Protocol stays v3.6 (D-041); global
+v4.1 is not adopted.
+
+1. **Toolchain check and launch wrapper (`curl`).** In D-045 and non-frozen `tools/hf_jobs_runner.py` on `impl`,
+   `check_toolchain_and_gpu` checks `tools = ["nvcc", "cmake", "g++", "ffmpeg", "curl"]` (absence raises `OwnerError(4)` as
+   an environment/toolchain stop before `setup_tiger`, never a generic `failed: 17`), and the canary `_real_canary_probe`
+   `tool_versions` loop also checks `("curl", "--version")` so `canary.json` `tools` records a `curl` version string.
+   Extend `tools/hf_jobs_runner_dryrun.py` (and its command mocks) for the new tool and add an assertion that a missing
+   `curl` stops with `owner: 4` and never reaches `setup_tiger` or `start_session`. In the S-017 HF Jobs launch wrapper for
+   **both canary and full run**, the conditional apt group runs when **any** of `git`, `ffmpeg` or `curl` is missing and
+   installs `git ca-certificates ffmpeg curl`, followed immediately by a separate `command -v git && command -v ffmpeg &&
+   command -v curl` assertion that prints `failed: 4 environment` and exits 1 if any is still absent. This wrapper
+   preflight executes **before** `exec /work/orchestrator/bin/python tools/hf_jobs_runner.py`, hence before
+   `check_resume_and_register` can write any `/output/run4` manifest. `TIGER_URL` and `TIGER_SHA256` stay pinned (DR-02).
+
+2. **Closing the superseded open RUN 3 gate without `failed:` or `BLOCKED.md`.** The owner does **not** submit `failed:`
+   (3 of 3 already used on RUN 3) and does **not** submit `owner-fixed:` (the runner printed `failed: 17`, and a non-`owner:`
+   failure may never be labelled `owner-fixed:`). Instead this amendment supersedes the open `t4-small` `GATE-G-004.md`.
+   On `impl`, **ledger first**: record the two Jobs of that issue, oldest first, from the verified `report` lines in one HF
+   Jobs ledger record via `C.set_hf_issue_record`, and commit `results/myvoice/ledger.json` before changing `GATE-G-004.md`:
+   `issue` `"run3.5"`, `run` 3, `platform` `"hf_jobs"`, `prior` `0.0`, `unverified` `false`, Jobs:
+   `{"id":"6b3684708ed4b5948fa10f5d","status":"COMPLETED","billable_secs":316,"timeout_secs":3600,"billed_hours":0.1}` and
+   `{"id":"6b3686c58ed4b5948fa11270","status":"ERROR","billable_secs":230,"timeout_secs":36000,"billed_hours":0.0667}`
+   (let `set_hf_issue_record` compute/replay `billed_hours` and cumulative `platform_hours` and assert the results equal
+   `0.1` and `0.0667`). New ledger `hf_jobs = total = 0.6501` (`0.4834 + 0.1 + 0.0667`; 20-hour A-015 budget is **not**
+   reset). Compute `k` programmatically (`k = 1 + count(GATE-G-004.run3.*.md)`; currently 4 archives so `k = 5`) and archive
+   the pre-amendment gate to `GATE-G-004.run3.5.md` keeping the bytes before `## Response` byte-identical and setting the
+   `## Response` body verbatim to:
+   ```text
+   amendment-superseded: D-046 (no formal failed:/owner-fixed: response submitted)
+   budget-job: 6b3684708ed4b5948fa10f5d COMPLETED 316 3600
+   budget-job: 6b3686c58ed4b5948fa11270 ERROR 230 36000
+   ```
+   Because this body starts with `amendment-superseded:` it adds **neither** to the archived `failed:` count **nor** to the
+   pooled `owner-fixed:` count; the ledger record `issue` equals the archive filename stem `run3.5`. No bucket files on
+   `/output/run3` are deleted or altered: the partial manifests/params stay as audit evidence, and a fresh `RUN=4` uses a
+   brand-new `/output/run4` root. (`archived("tiger", …)` only writes `assets-archive/tiger` and `SHA256SUMS` after
+   `download()` succeeds, and `curl` never created a zip, so `voicebank`/`assets-archive` hold no partial TIGER archive.)
+
+3. **Fresh RUN 4 on `hf_jobs` (same parameters, fresh per-RUN counters, clean root).** After the ledger `run3.5` commit and
+   runner/dry-run `curl` fix are committed on `impl` and all checks pass, S-017 writes a fresh `GATE-G-004.md` with
+   `PLATFORM_EXPECTED=hf_jobs`, **`RUN=4`**, `VOICE=myvoice`, `RESUME=False`, `DEREVERB=False`, `EPOCHS=200`,
+   `SPEAKER_ID=0`, `GUIDE=tiger`, `PRUNE=`, `KILLED_HOURS=0.0`, **`PRIOR_HF_JOB_HOURS=0.6501`** (ledger `hf_jobs` read
+   programmatically at gate-writing time, never hand-typed if it differs) and **`PRIOR_VOICE_GPU_HOURS` = ledger `total`
+   minus ledger `hf_jobs` (= `0.0`)**. Fresh RUN means a fresh **`0-of-3` `failed:`** allowance and fresh **`0-of-2`
+   `owner-fixed:`** allowance (both counts computed from archived `GATE-G-004.run4.*.md` per G-004's normal per-RUN
+   counting rule; initial count 0). `EXPECTED_COMMIT` = `git rev-parse HEAD` of `impl` when this gate is written (the
+   commit containing the runner `curl` fix and the `run3.5` ledger record); Job pin and section 7 `report` checkout pin
+   may both be that same commit. Flavour is **`t4-small`** for **both** canary and full run (`$0.40/h`, `sm_75` verified
+   in `arch_list` by C-076-era real canary `6b368470…` and `canary.json`; owner re-verifies `available` via `hf jobs
+   hardware` at launch). A **new RUN 4 `t4-small` canary** (`canary` subcommand, `singvst_run=4` label, `canary` timeouts
+   `3600`/`1800` in `hf-job.env` last two lines and shell exports, plus `MSYS_NO_PATHCONV=1`) is mandatory before the full
+   RUN 4 Job; it now proves `curl` presence/version alongside build/CUDA/durable-write checks. After the RUN 4 canary
+   passes, refresh full timeouts with `effective_spent` = ledger `total` (`0.6501`) plus the new canary's billed hours
+   (`36000`/`32400` for any canary under 10 billed h) in both `hf-job.env` and exports, then run the full `run` on
+   `--flavor t4-small`. `report` for RUN 4 runs from a checkout whose `results/myvoice/ledger.json` is at least the
+   `run3.5` ledger commit and passes `--voice myvoice --run 4` and `--job-id` **only** for Jobs launched for RUN 4 (its
+   `singvst_run=4` server filter naturally excludes all `singvst_run=3` Jobs, and `prior_ids` also contains all ledgered
+   RUN 3 IDs). Later RUN 4 responses archive as `GATE-G-004.run4.<k>.md` with ledger `issue` `"run4.<k>"` per S-017 action
+   3. The transition keeps RUN 3's fixed non-RUN parameters unchanged (`params.json` identity applies per RUN, and
+   `run4` has no prior `params.json`), consumes the same shared 20-hour ledger, never merges to `main`, never touches
+   notebooks/frozen files/thresholds/interfaces/manifest/workflows, and leaves `gen` and `plan/` edits to this planning
+   amendment only. Risk links: R-128 (toolchain/canary coverage) and R-130 (partial-state resume) mitigations tightened;
+   no new risk ID needed (premortem/round-9.md).
 
 ## Decision rules (if → then)
 

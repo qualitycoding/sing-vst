@@ -8,8 +8,8 @@ the Colab/Kaggle notebooks and the standalone HF Jobs runner (D-045).
 
 **Active profiles:** `software`, `computational` (plan/PROFILE.md). `software.deploys = false`.
 **Protocol:** planning protocol **v3.6** (external repository qualitycoding/skills, commit `b361dab`, D-041; the plan was
-written under v3.3, `9636a79`, D-034, and brought to v3.6 by `plan/AMENDMENT-01.md`, `plan/AMENDMENT-02.md` and
-`plan/AMENDMENT-03.md`); every
+written under v3.3, `9636a79`, D-034, and brought to v3.6 by `plan/AMENDMENT-01.md`, `plan/AMENDMENT-02.md`,
+`plan/AMENDMENT-03.md` and `plan/AMENDMENT-04.md`); every
 section the implementer needs is copied verbatim in `plan/PROTOCOL_EXCERPTS.md`.
 
 ## Reading order
@@ -122,6 +122,34 @@ re-runs `../venv-lock/bin/python -I tools/notebook_dryrun.py` and `python3.12 to
 Saves, and re-issues GATE-G-004.md for the **same** `RUN` (its experiment resumes from its checkpoints) with
 `EXPECTED_COMMIT` = the new head, `PRIOR_VOICE_GPU_HOURS` and, on HF Jobs, `PRIOR_HF_JOB_HOURS` from the voice ledger,
 and a fresh remaining-budget timeout (S-017 action 1a, D-045).
+
+After a runner/toolchain amendment (`plan/AMENDMENT-04.md`, D-046 — owner chose `replan for option B` on 2026-12-31):
+1. Merge `gen` into `impl` (merge to `main` is still forbidden; `.checkpoints/` is unchanged on `gen` for this amendment so
+   the merge is conflict-free and `impl` checkpoints stay intact). Do not switch or answer the live gate before merging.
+2. On `impl`, in non-frozen `tools/hf_jobs_runner.py` only, add `"curl"` to `check_toolchain_and_gpu`'s `tools` list and
+   `("curl", "--version")` to the canary `tool_versions` loop; update `tools/hf_jobs_runner_dryrun.py` mocks/expectations
+   and add a check that missing `curl` yields `owner: 4` before `setup_tiger`. Never touch notebooks, frozen files/tests,
+   `eval/thresholds.json`, `tests/python/interfaces.json`, `tests/FROZEN_MANIFEST.sha256`, `tools/freeze.py`,
+   `tools/gen/interfaces.py` or `.github/workflows/`. Run `hf_jobs_runner_dryrun.py` (exit 0, 0 failures), T-P16/T-P17,
+   `tools/notebook_dryrun.py`, T-P22, `tools/check_schema.py`, `tools/check_postconditions.py` and
+   `sha256sum -c tests/FROZEN_MANIFEST.sha256`.
+3. Ledger first: call `C.set_hf_issue_record` for issue `run3.5` with Jobs (oldest first)
+   `6b3684708ed4b5948fa10f5d COMPLETED 316 3600` (billed_hours `0.1`) and
+   `6b3686c58ed4b5948fa11270 ERROR 230 36000` (billed_hours `0.0667`), assert ledger `hf_jobs == total == 0.6501`, commit
+   and push. Then compute `k` from existing `GATE-G-004.run3.*.md` (5), archive the old gate to `GATE-G-004.run3.5.md`
+   byte-identical before `## Response` with the exact `amendment-superseded: D-046 …` + two `budget-job:` line body in
+   D-046 §2, and commit/push with `DEVIATIONS.md` (log the amendment merge and `curl` wrapper/tooling reconciliation).
+4. Re-issue `GATE-G-004.md` as a **fresh RUN 4 on `hf_jobs`**: `RUN=4`, `RESUME=False`, `PLATFORM_EXPECTED=hf_jobs`,
+   `PRIOR_HF_JOB_HOURS` = ledger `hf_jobs` (`0.6501`), `PRIOR_VOICE_GPU_HOURS = ledger total − ledger hf_jobs` (`0.0`),
+   `KILLED_HOURS=0.0`, fixed `VOICE`/`DEREVERB=False`/`EPOCHS=200`/`SPEAKER_ID=0`/`GUIDE=tiger`, fresh `0-of-3` `failed:`
+   and fresh `0-of-2` `owner-fixed:` counters, `EXPECTED_COMMIT` = current `impl` HEAD (after steps 2–3), and `--flavor
+   t4-small` on **both** canary and full run. Wrapper apt group now checks/installs `git ca-certificates ffmpeg curl`
+   (if any of `git`/`ffmpeg`/`curl` missing) and asserts all three exist before `exec` (exact payload in D-046/AM-04).
+   Mandatory new RUN 4 `t4-small` canary first (`JOB_TIMEOUT_SECONDS=3600`/`SELF_STOP_SECONDS=1800` in `hf-job.env` last
+   two lines AND shell exports; `MSYS_NO_PATHCONV=1`, labels `singvst_run=4`), `canary.json` `passed:true` and `tools.curl`
+   verified before full `run` (full timeouts `36000`/`32400` after `0.6501` + canary refresh). `report` for RUN 4 uses
+   `--run 4` and passes only Jobs launched for RUN 4 (checkout at least the `run3.5` ledger commit). Do not send or archive
+   a formal `failed:`/`owner-fixed:` response for superseded RUN 3 gate.
 
 ## Halt / deviation protocol
 - Work on `impl-gen-20261004T095012Z-singing-voice-vst-pitch-lyrics`. Every command that writes into the repository ends with

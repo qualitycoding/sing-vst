@@ -155,7 +155,12 @@ run the closing steps S-RETRO and S-KNOW (S-KNOW still asks G-003), then end.
   keyword (`owner-fixed:` and `prune:` pooled); the response being handled is not archived yet, so a re-issue is allowed
   while the archived count is below the limit. A response that starts with a listed keyword but lacks a required part is
   asked for again (at most twice, then `BLOCKED.md`) without changing any state; any other text is `stop`. S-017 updates
-  `results/<VOICE>/ledger.json` after every response as D-035 §Voice ledger says, before acting on it. Recordings, renders
+  `results/<VOICE>/ledger.json` after every response as D-035 §Voice ledger says, before acting on it. **Amendment closure (D-046):** when a planning amendment on `gen` supersedes an open gate
+  instead of the owner sending a formal keyword, the implementer ledgers that issue's unledgered terminal Jobs from `report`
+  first under the archive issue stem, archives the gate with its pre-`## Response` bytes unchanged and a `## Response`
+  starting `amendment-superseded: D-…` plus the `budget-job:` lines (counted as neither `failed:` nor `owner-fixed:`), and
+  opens the fresh RUN named by the amendment with fresh per-RUN `failed:`/`owner-fixed:` counts and ledger-derived
+  `PRIOR_HF_JOB_HOURS`/`PRIOR_VOICE_GPU_HOURS` (D-046 applies this to RUN 3 → RUN 4 on `hf_jobs` with `t4-small`). Recordings, renders
   and voice packages are never uploaded to the repository (A-011, T-062).
 
 ### G-005 Guide voicebank (before S-016)
