@@ -1,0 +1,13 @@
+{
+ "evaluate": "f438612813dafbef60bddec200c1a8aac296224b",
+ "export": "f438612813dafbef60bddec200c1a8aac296224b",
+ "pack": "f438612813dafbef60bddec200c1a8aac296224b",
+ "prepare": "20f4e1442ff2506a1ca6b88442b502aa75120771",
+ "render-bin": "f438612813dafbef60bddec200c1a8aac296224b",
+ "rvc-f0": "878da57227ebd65e1192fa7a6e6bbd49b33bd3b7",
+ "rvc-features": "878da57227ebd65e1192fa7a6e6bbd49b33bd3b7",
+ "rvc-files": "f438612813dafbef60bddec200c1a8aac296224b",
+ "rvc-preprocess": "878da57227ebd65e1192fa7a6e6bbd49b33bd3b7",
+ "split": "20f4e1442ff2506a1ca6b88442b502aa75120771",
+ "train": "f438612813dafbef60bddec200c1a8aac296224b"
+}

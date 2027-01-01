@@ -1,0 +1,30 @@
+{
+ "commit": "f438612813dafbef60bddec200c1a8aac296224b",
+ "env_files": [
+  "20270101T133553Z.freeze.txt",
+  "20270101T133553Z.json",
+  "20270101T145006Z.freeze.txt",
+  "20270101T145006Z.json",
+  "20270101T152236Z.freeze.txt",
+  "20270101T152236Z.json",
+  "20270101T174323Z.freeze.txt",
+  "20270101T174323Z.json"
+ ],
+ "epochs_requested": 200,
+ "epochs_trained": 200,
+ "raw_minutes": 64.017,
+ "stage_commits": {
+  "export": "f438612813dafbef60bddec200c1a8aac296224b",
+  "prepare": "20f4e1442ff2506a1ca6b88442b502aa75120771",
+  "render-bin": "f438612813dafbef60bddec200c1a8aac296224b",
+  "rvc-f0": "878da57227ebd65e1192fa7a6e6bbd49b33bd3b7",
+  "rvc-features": "878da57227ebd65e1192fa7a6e6bbd49b33bd3b7",
+  "rvc-files": "f438612813dafbef60bddec200c1a8aac296224b",
+  "rvc-preprocess": "878da57227ebd65e1192fa7a6e6bbd49b33bd3b7",
+  "split": "20f4e1442ff2506a1ca6b88442b502aa75120771",
+  "train": "f438612813dafbef60bddec200c1a8aac296224b"
+ },
+ "stopped_by_budget": false,
+ "voice_name": "myvoice-run5",
+ "weights_sha256": "f6667f7f2d7c1775d71b718238c9b7c9a588e9be2e45589d06edeb45515f3984"
+}

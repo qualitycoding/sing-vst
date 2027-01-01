@@ -1,0 +1,75 @@
+{
+ "gpu_hours": 1.5115,
+ "sessions": [
+  {
+   "commit": "20f4e1442ff2506a1ca6b88442b502aa75120771",
+   "end": "2027-01-01T13:39:53Z",
+   "gpu_hours": 0.0,
+   "killed_hours": 0.0,
+   "prior": 0.0,
+   "restored_from": null,
+   "seq": 1,
+   "session_hours": 0.0669,
+   "stage_hours": {},
+   "stages_run": [],
+   "start": "2027-01-01T13:35:53Z"
+  },
+  {
+   "commit": "fbc2b4513e94bf48be1d6b181604f810ea8dc2fc",
+   "end": "2027-01-01T14:53:22Z",
+   "gpu_hours": 0.0,
+   "killed_hours": 0.0,
+   "prior": 0.0,
+   "restored_from": "6b37aaa88ed4b5948fa37262",
+   "seq": 2,
+   "session_hours": 0.0544,
+   "stage_hours": {},
+   "stages_run": [],
+   "start": "2027-01-01T14:50:06Z"
+  },
+  {
+   "commit": "878da57227ebd65e1192fa7a6e6bbd49b33bd3b7",
+   "end": "2027-01-01T16:09:19Z",
+   "gpu_hours": 0.6893,
+   "killed_hours": 0.0,
+   "prior": 0.0,
+   "restored_from": "6b37bc5396fdc27e8a666968",
+   "seq": 3,
+   "session_hours": 0.7787,
+   "stage_hours": {
+    "export": 0.0064,
+    "rvc-f0": 0.0103,
+    "rvc-features": 0.0092,
+    "train": 0.6634
+   },
+   "stages_run": [],
+   "start": "2027-01-01T15:22:36Z"
+  },
+  {
+   "commit": "f438612813dafbef60bddec200c1a8aac296224b",
+   "end": "2027-01-01T18:37:28Z",
+   "gpu_hours": 0.8222,
+   "killed_hours": 0.0,
+   "prior": 0.0,
+   "restored_from": "6b37c3ff8ed4b5948fa3be3f",
+   "seq": 4,
+   "session_hours": 0.9014,
+   "stage_hours": {
+    "evaluate": 0.4078,
+    "export": 0.0059,
+    "t-p20": 0.394,
+    "train": 0.0145
+   },
+   "stages_run": [
+    "rvc-files",
+    "train",
+    "export",
+    "render-bin",
+    "pack",
+    "evaluate"
+   ],
+   "start": "2027-01-01T17:43:23Z"
+  }
+ ],
+ "stopped_by_budget": null
+}

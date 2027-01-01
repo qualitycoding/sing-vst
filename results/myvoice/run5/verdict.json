@@ -1,0 +1,9 @@
+{
+ "all": false,
+ "f0_rms_cents": false,
+ "realtime_factor": false,
+ "similarity_gain": true,
+ "speaker_similarity": true,
+ "status": "unmeasured-default",
+ "wer": false
+}

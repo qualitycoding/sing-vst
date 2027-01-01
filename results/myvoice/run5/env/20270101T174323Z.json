@@ -1,0 +1,11 @@
+{
+ "python": "3.12.15",
+ "torch": "2.7.1+cu128",
+ "cuda": "12.8",
+ "gpu": "Tesla T4",
+ "driver": "620.73.04",
+ "image": "pytorch/pytorch:2.7.1-cuda12.8-cudnn9-devel@sha256:3d614dfd422b7e43647491cbf07d6acc516c032fc49c594a94afdebd52552fb9",
+ "image_digest": "sha256:3d614dfd422b7e43647491cbf07d6acc516c032fc49c594a94afdebd52552fb9",
+ "platform": "hf_jobs",
+ "flavor": "t4-small"
+}

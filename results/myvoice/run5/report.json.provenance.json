@@ -1,0 +1,20 @@
+{
+ "git_commit": "f438612813dafbef60bddec200c1a8aac296224b",
+ "hardware": {
+  "cpu": "Intel(R) Xeon(R) Platinum 8259CL CPU @ 2.50GHz",
+  "gpu": "Tesla T4",
+  "platform": "Linux-6.12.120-145.220.amzn2023.x86_64-x86_64-with-glibc2.35"
+ },
+ "lockfile_sha256": "93a1904bd2305591eb10e8f1c687e92eb7c6b85b22198499b2a286d893a252e2",
+ "params": {
+  "heldout_files": 1,
+  "phrases": "/work/sing-vst/eval/phrases",
+  "voice_name": "myvoice-run5",
+  "voice_sha256": "3007abad4ae346bf61bcc329af4358f1493030d1abe55b91a6b0633a4a266c6a"
+ },
+ "seeds": {
+  "converter": 0
+ },
+ "threads": 8,
+ "utc_timestamp": "2027-01-01T18:13:20Z"
+}

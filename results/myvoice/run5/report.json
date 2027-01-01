@@ -1,0 +1,21 @@
+{
+ "f0_rms_cents": 30.396666996105022,
+ "guide_similarity": 0.6624404747716037,
+ "guide_wer": 0.14533333333333334,
+ "heldout_files": [
+  "04.Audio 4.wav"
+ ],
+ "octave_fraction": 0.0034067067960374523,
+ "phrases": [
+  "p1",
+  "p2",
+  "p3",
+  "p4",
+  "p5"
+ ],
+ "realtime_factor": 3.486666613510934,
+ "speaker_similarity": 0.8316367069456035,
+ "status": "measured",
+ "transpose_semitones": -9,
+ "wer": 0.364
+}
