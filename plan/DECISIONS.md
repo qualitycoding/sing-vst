@@ -794,7 +794,7 @@ method in cuda mode; argv verified in C-057); (10) `rvc-files`; (10a) the Memory
 else the cell stops (`owner:` "checkpoint unreadable; delete logs/<exp> to restart this run" — on Kaggle "answer `prune:
 <exp>`", which the next GATE-G-004.md turns into `PRUNE = "<exp>"`, the one-shot skip of the Parameters cell; a RUN is
 pruned at most once, so when `WORKING/pruned-<exp>` already exists the Kaggle line says instead "answer `switch-platform:
-cola`"; R-102, R-112); after the check both are copied to
+colab`"; R-102, R-112); after the check both are copied to
 `.bak`; then run the JSON argv printed by `rvc-train-command` (RVC resumes from `logs/<exp>` automatically, C-047, C-061;
 no retrieval index is trained — the converter does not use it, D-012); after it exits, in a session that started with a
 checkpoint: the G checkpoint's `"iteration"` must be ≥ `e0` (a restart from the pretrained model saves lower epochs),
