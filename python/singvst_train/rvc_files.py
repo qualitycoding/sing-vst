@@ -13,7 +13,7 @@ def write_filelist(exp_dir: Path, rvc_root: Path, speaker_id: int = 0, sr_tag: s
     ``gt|feature|f0|f0nsf|speaker_id`` with absolute POSIX paths — plus two mute lines pointing at
     ``rvc_root/logs/mute/`` files for ``sr_tag`` (``0_gt_wavs/mute<sr_tag>.wav``, ``3_feature768/mute.npy``,
     ``2a_f0/mute.wav.npy``, ``2b-f0nsf/mute.wav.npy``). The list (stem lines in sorted stem order, then the two mute
-    lines) is shuffled in place with ``random.Random(seed).shuffle`` and written with ``\\n`` after every line.
+    lines) is shuffled in place with ``random.Random(seed).shuffle`` and written with ``\n`` after every line.
     No complete stem → ``ValueError``. Returns the path."""
     exp_dir = Path(exp_dir)
     stems = []
@@ -51,7 +51,7 @@ def train_command(python: str, exp_name: str, sr_tag: str = "48k", batch_size: i
                   save_every: int = 10, gpus: str = "0") -> list[str]:
     """argv for ``train/train.py`` (C-022, C-047): ``[python, "train/train.py", "-e", exp_name, "-sr", sr_tag, "-f0",
     "1", "-bs", str(batch_size), "-g", gpus, "-te", str(total_epochs), "-se", str(save_every), "-pg",
-    "assets/pretrained_v2/f0G<sr_tag>.pth", "-pd", "assets/pretrained_v2/f0D<sr_tag>.pth", "-l", "1", "-c", "0", "-sw",
+    "assets/pretrained_v2/f0G<sr_tag>.pth", "-pd", "assets/pretrained_v2/f0D{sr_tag}.pth", "-l", "1", "-c", "0", "-sw",
     "1", "-v", "v2"]``. ``save_every`` must divide ``total_epochs`` and both be positive (``ValueError``)."""
     if total_epochs <= 0 or save_every <= 0 or total_epochs % save_every != 0:
         raise ValueError(f"save_every ({save_every}) must be positive and divide total_epochs ({total_epochs})")
@@ -64,6 +64,8 @@ def latest_weights(rvc_root: Path, exp_name: str) -> Path:
     """The inference weights to export (C-048): ``rvc_root/assets/weights/<exp_name>.pth`` if it exists, else the
     newest ``<exp_name>_e<epoch>_s<step>.pth`` by epoch number. None → ``FileNotFoundError``."""
     weights = Path(rvc_root) / "assets" / "weights"
+    if not exp_name or Path(exp_name).name != exp_name or exp_name in (".", "..") or "\\" in exp_name:
+        raise ValueError(f"exp_name must be a bare experiment name, got {exp_name!r}")
     final = weights / f"{exp_name}.pth"
     if final.is_file():
         return final
