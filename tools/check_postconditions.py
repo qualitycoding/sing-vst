@@ -116,21 +116,26 @@ file_with("S-016", "EXECUTION_LOG.md", "### S-016 `tools/notebook_dryrun.py` out
 
 # ---- S-017 (in progress): the open gate and HF Jobs runner (D-045, AMENDMENT-03)
 g4 = text(ROOT / "GATE-G-004.md")
-pins = set(re.findall(r"\b([0-9a-f]{40})\b", g4))
-has_colab = any(f"/blob/{p}/notebooks/train_voice_colab.ipynb" in g4 for p in pins)
-has_kaggle = any(f"/blob/{p}/notebooks/train_voice_kaggle.ipynb" in g4 for p in pins)
-if 'PLATFORM_EXPECTED = "kaggle"' in g4 or "`PLATFORM_EXPECTED` = `kaggle`" in g4 or "Kaggle, RUN" in g4:
-    plat_ok, plat_why = has_kaggle and bool(pins), "missing Kaggle link at pinned commit"
-elif 'PLATFORM_EXPECTED = "colab"' in g4 or "Colab, RUN" in g4:
-    plat_ok, plat_why = has_colab and bool(pins), "missing Colab link at pinned commit"
-elif "hf_jobs" in g4 and "hf-job.env" in g4:
-    plat_ok = (bool(pins) and "sha256:3d614dfd422b7e43647491cbf07d6acc516c032fc49c594a94afdebd52552fb9" in g4
-               and "--secrets HF_TOKEN" in g4 and "--attempts 1" in g4 and "--timeout" in g4 and "canary" in g4)
-    plat_why = "HF Jobs route lacks pin/image digest/secrets/timeout/canary details"
+g1_done = text(ROOT / "GATE-G-001.md")
+if not g4 and g1_done:
+    check("S-017", "S-017 complete: GATE-G-001.md present with ## Response after G-004 archive", "## Response" in g1_done, "missing G-001 Response section")
 else:
-    plat_ok, plat_why = False, "gate names no recognised platform route"
-check("S-017", "GATE-G-004.md pins a 40-hex EXPECTED_COMMIT and its platform route", plat_ok, plat_why)
-check("S-017", "GATE-G-004.md has ## Response section", "## Response" in g4, "missing Response section")
+    g4 = text(ROOT / "GATE-G-004.md")
+    pins = set(re.findall(r"\b([0-9a-f]{40})\b", g4))
+    has_colab = any(f"/blob/{p}/notebooks/train_voice_colab.ipynb" in g4 for p in pins)
+    has_kaggle = any(f"/blob/{p}/notebooks/train_voice_kaggle.ipynb" in g4 for p in pins)
+    if 'PLATFORM_EXPECTED = "kaggle"' in g4 or "`PLATFORM_EXPECTED` = `kaggle`" in g4 or "Kaggle, RUN" in g4:
+        plat_ok, plat_why = has_kaggle and bool(pins), "missing Kaggle link at pinned commit"
+    elif 'PLATFORM_EXPECTED = "colab"' in g4 or "Colab, RUN" in g4:
+        plat_ok, plat_why = has_colab and bool(pins), "missing Colab link at pinned commit"
+    elif "hf_jobs" in g4 and "hf-job.env" in g4:
+        plat_ok = (bool(pins) and "sha256:3d614dfd422b7e43647491cbf07d6acc516c032fc49c594a94afdebd52552fb9" in g4
+                   and "--secrets HF_TOKEN" in g4 and "--attempts 1" in g4 and "--timeout" in g4 and "canary" in g4)
+        plat_why = "HF Jobs route lacks pin/image digest/secrets/timeout/canary details"
+    else:
+        plat_ok, plat_why = False, "gate names no recognised platform route"
+    check("S-017", "GATE-G-004.md pins a 40-hex EXPECTED_COMMIT and its platform route", plat_ok, plat_why)
+    check("S-017", "GATE-G-004.md has ## Response section", "## Response" in g4, "missing Response section")
 
 led_files = sorted((ROOT / "results").glob("*/ledger.json")) if (ROOT / "results").is_dir() else []
 if led_files:
