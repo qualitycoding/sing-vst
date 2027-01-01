@@ -1,0 +1,16 @@
+expected inner zip path after outer extract: pack/TIGER_DS_v102_PACK/Voice Library/TIGER_DS_v102.zip
+outer zip member count (expected 7): 7
+old command rc (expected non-zero): 1
+new command rc (expected 0): 0
+extracted tiger/dsacoustic/tiger_acou.onnx: True
+extracted tiger/dsvocoder/tgm_hifigan.onnx: True
+extracted tiger/dsacoustic/phonemes.txt: True
+extracted tiger/dsacoustic/tiger_fresh.emb: True
+extracted tiger/dsconfig.yaml: True
+run4 RESUME=False -> owner: 3 RESUME is False but run state/manifest exists
+run4 RESUME=True -> owner: 3 RESUME is True but no prior run state
+run5 RESUME=False -> RESUME=False clean
+ledger spent 0.8835 h -> remaining 68819 s -> full timeout 36000 / self-stop 32400
+billable 391 s -> 7 min -> 0.1167 h
+billable 383 s -> 7 min -> 0.1167 h
+ALL AMENDMENT-05 SPIKE CHECKS PASSED

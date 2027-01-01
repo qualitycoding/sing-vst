@@ -160,7 +160,7 @@ run the closing steps S-RETRO and S-KNOW (S-KNOW still asks G-003), then end.
   first under the archive issue stem, archives the gate with its pre-`## Response` bytes unchanged and a `## Response`
   starting `amendment-superseded: D-…` plus the `budget-job:` lines (counted as neither `failed:` nor `owner-fixed:`), and
   opens the fresh RUN named by the amendment with fresh per-RUN `failed:`/`owner-fixed:` counts and ledger-derived
-  `PRIOR_HF_JOB_HOURS`/`PRIOR_VOICE_GPU_HOURS` (D-046 applies this to RUN 3 → RUN 4 on `hf_jobs` with `t4-small`). Recordings, renders
+  `PRIOR_HF_JOB_HOURS`/`PRIOR_VOICE_GPU_HOURS` (D-046 applies this to RUN 3 → RUN 4 on `hf_jobs` with `t4-small`). **Pre-budget unresumable-root `failed:` transition (D-047):** when a formal `failed:` response is archived verbatim and `/output/run<RUN>` has run state/manifests but no `out/budget.json` (so both `RESUME` settings raise `owner: 3` under D-045), D-047 explicitly overrides S-017 1a's keep-`RUN` rule for that verified case: ledger and archive are completed as above, then a fresh `RUN` = previous `RUN` + 1 on `hf_jobs` opens with `RESUME=False`, fresh `0-of-3` `failed:` / `0-of-2` `owner-fixed:` counters, ledger-derived `PRIOR_HF_JOB_HOURS`/`PRIOR_VOICE_GPU_HOURS` and a new `impl` HEAD pin (applied by D-047 to RUN 4 → fresh RUN 5 with `t4-small`; R-130 guards and bucket audit files are never weakened or deleted). Recordings, renders
   and voice packages are never uploaded to the repository (A-011, T-062).
 
 ### G-005 Guide voicebank (before S-016)
